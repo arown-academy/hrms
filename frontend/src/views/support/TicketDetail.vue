@@ -15,18 +15,30 @@
 				</div>
 
 				<template v-if="t">
-					<!-- summary -->
-					<div class="flex flex-col gap-3 rounded-lg bg-white p-4 shadow-sm">
+					<!-- summary (left strip = status colour) -->
+					<div
+						class="flex flex-col gap-3 rounded-lg border-l-4 bg-white p-4 shadow-sm"
+						:class="t.feedback_only ? 'border-yellow-400' : STATUS_BORDER[t.status] || 'border-gray-300'"
+					>
+						<p v-if="t.feedback_rating" class="text-2xl leading-none text-yellow-500">
+							{{ "★".repeat(t.feedback_rating) }}<span class="text-gray-300">{{ "★".repeat(5 - t.feedback_rating) }}</span>
+						</p>
 						<div class="flex items-start justify-between gap-3">
 							<div class="min-w-0">
 								<p class="text-base font-semibold">{{ t.subject }}</p>
 								<p class="mt-0.5 text-xs text-gray-500">{{ t.ticket_type }} · {{ t.category }} · {{ t.created }}</p>
 							</div>
-							<span class="shrink-0 rounded-full px-2 py-1 text-xs" :class="STATUS_CLASS[t.status] || 'bg-gray-100'">
+							<span v-if="t.feedback_only" class="shrink-0 rounded-full bg-yellow-100 px-2 py-1 text-xs text-yellow-800">
+								{{ __("Sent") }}
+							</span>
+							<span v-else class="shrink-0 rounded-full px-2 py-1 text-xs" :class="STATUS_CLASS[t.status] || 'bg-gray-100'">
 								{{ __(t.status) }}
 							</span>
 						</div>
 						<div class="flex flex-wrap gap-2 text-xs">
+							<span v-if="t.priority && !t.feedback_only" class="rounded px-2 py-0.5 font-medium" :class="PRIORITY_CLASS[t.priority]">
+								{{ __("{0} priority", [__(t.priority)]) }}
+							</span>
 							<span v-if="t.escalation_level" class="rounded bg-red-50 px-2 py-0.5 text-red-700">
 								{{ __("Escalated L{0}", [t.escalation_level]) }}
 							</span>
@@ -47,7 +59,7 @@
 								<dt class="text-gray-500">{{ __("Report To") }}</dt>
 								<dd class="col-span-2">{{ t.report_to.map((p) => p.name).join(", ") }}</dd>
 							</template>
-							<dt class="text-gray-500">{{ __("Handled by") }}</dt>
+							<dt class="text-gray-500">{{ t.feedback_only ? __("Sent to") : __("Handled by") }}</dt>
 							<dd class="col-span-2">{{ t.assignee_name || t.department || "-" }}</dd>
 						</dl>
 						<p class="whitespace-pre-line text-sm text-gray-700">{{ t.description }}</p>
@@ -75,6 +87,14 @@
 									{{ [t.asset.asset_category, t.asset.model, t.asset.serial_number && __("S/N {0}", [t.asset.serial_number])].filter(Boolean).join(" · ") }}
 								</p>
 								<p v-if="t.asset.issue_date" class="text-xs text-blue-900">{{ __("Issued on {0}", [t.asset.issue_date]) }}</p>
+								<!-- warranty of the unit (from its Goods Received) -->
+								<p
+									v-if="t.asset.warranty"
+									class="mt-1 text-xs font-semibold"
+									:class="t.asset.under_warranty === true ? 'text-green-700' : t.asset.under_warranty === false ? 'text-red-700' : 'text-gray-600'"
+								>
+									{{ t.asset.warranty }}
+								</p>
 							</div>
 							<span class="shrink-0 rounded-full bg-white px-2 py-1 text-xs">{{ __(t.asset.status) }}</span>
 						</div>
@@ -154,7 +174,7 @@
 					<p v-else-if="t.rating" class="text-sm text-gray-500">{{ __("Your rating") }}: {{ "★".repeat(t.rating) }}</p>
 
 					<!-- handler actions -->
-					<div v-if="t.can_start || t.can_resolve || (t.can_reject && !['Rejected', 'Closed'].includes(t.status))" class="flex flex-wrap gap-2">
+					<div v-if="t.can_start || t.can_resolve || canReassign || (t.can_reject && !['Rejected', 'Closed'].includes(t.status))" class="flex flex-wrap gap-2">
 						<button
 							v-if="t.can_start"
 							type="button"
@@ -182,6 +202,46 @@
 						>
 							{{ __("Reject") }}
 						</button>
+						<button
+							v-if="canReassign"
+							type="button"
+							class="w-full rounded-lg border border-blue-600 py-2 text-sm font-medium text-blue-700 disabled:opacity-50"
+							:disabled="busy"
+							@click="openReassign"
+						>
+							⇄ {{ __("Reassign") }}
+						</button>
+					</div>
+
+					<!-- reassign: hand the ticket to someone else of the team -->
+					<div v-if="reassign" class="flex flex-col gap-2 rounded-lg bg-white p-4 shadow-sm">
+						<p class="text-sm font-medium">{{ __("Reassign to") }}</p>
+						<select v-model="reassign.user" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+							<option value="">{{ reassign.loading ? __("Loading...") : __("Select a person") }}</option>
+							<option v-for="u in reassign.users" :key="u.user" :value="u.user">{{ u.name }}</option>
+						</select>
+						<p v-if="!reassign.loading && !reassign.users.length" class="text-xs text-red-600">
+							{{ __("No one else in this team can take it.") }}
+						</p>
+						<textarea
+							v-model="reassign.reason"
+							rows="2"
+							class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+							:placeholder="__('Reason (optional)')"
+						></textarea>
+						<div class="flex gap-2">
+							<button type="button" class="flex-1 rounded-lg border border-gray-300 py-2 text-sm" @click="reassign = null">
+								{{ __("Cancel") }}
+							</button>
+							<button
+								type="button"
+								class="flex-1 rounded-lg bg-gray-900 py-2 text-sm font-medium text-white disabled:opacity-50"
+								:disabled="busy || !reassign.user"
+								@click="saveReassign"
+							>
+								{{ __("Reassign") }}
+							</button>
+						</div>
 					</div>
 
 					<!-- prompt (reason / solution) -->
@@ -203,7 +263,7 @@
 						</div>
 					</div>
 
-					<!-- conversation -->
+					<!-- conversation (feedback too: the giver and the team; the team may write internal notes) -->
 					<div class="flex flex-col gap-2">
 						<h2 class="text-base font-semibold">{{ __("Conversation") }}</h2>
 						<p v-if="!t.conversation.length" class="text-sm text-gray-500">{{ __("No messages yet.") }}</p>
@@ -224,6 +284,10 @@
 								📎 {{ __("Attachment") }}
 							</a>
 						</div>
+						<label v-if="canReply && t.can_internal_note" class="flex items-center gap-2 text-xs text-gray-600">
+							<input v-model="internal" type="checkbox" />
+							{{ __("Internal note (only the team sees it)") }}
+						</label>
 						<div v-if="canReply" class="flex gap-2">
 							<textarea
 								v-model="message"
@@ -264,7 +328,7 @@ import { computed, inject, onMounted, ref, watch } from "vue"
 import { useRouter } from "vue-router"
 
 import BaseLayout from "@/components/BaseLayout.vue"
-import { STATUS_CLASS, get, post } from "./api"
+import { PRIORITY_CLASS, STATUS_BORDER, STATUS_CLASS, get, post } from "./api"
 
 const __ = inject("$translate")
 const router = useRouter()
@@ -278,8 +342,44 @@ const error = ref("")
 const message = ref("")
 const prompt = ref(null)
 const hoverRating = ref(0)
+const internal = ref(false)
 
 const canReply = computed(() => t.value && (t.value.can_reply || t.value.can_staff_reply))
+
+const OPEN_STATUSES = ["Open", "Assigned", "In Progress", "Waiting on Requester"]
+const canReassign = computed(() => t.value?.can_reassign && OPEN_STATUSES.includes(t.value.status))
+
+const reassign = ref(null)
+async function openReassign() {
+	prompt.value = null
+	reassign.value = { users: [], user: "", reason: "", loading: true }
+	try {
+		reassign.value.users = await get("get_reassign_users", { ticket: props.id })
+	} catch (e) {
+		error.value = e.message
+		reassign.value = null
+	} finally {
+		if (reassign.value) reassign.value.loading = false
+	}
+}
+async function saveReassign() {
+	busy.value = true
+	error.value = ""
+	try {
+		const result = await post("reassign_ticket", {
+			ticket: props.id,
+			assignee: reassign.value.user,
+			reason: reassign.value.reason.trim() || null,
+		})
+		reassign.value = null
+		if (result) t.value = result
+		else back() // handed away and no longer theirs to see
+	} catch (e) {
+		error.value = e.message
+	} finally {
+		busy.value = false
+	}
+}
 
 async function load() {
 	loading.value = true
@@ -294,6 +394,7 @@ async function load() {
 }
 
 function ask(method, field, label) {
+	reassign.value = null
 	prompt.value = { method, field, label, value: "" }
 }
 
@@ -311,8 +412,11 @@ async function act(method, params = {}) {
 }
 
 async function sendMessage() {
-	await act("reply_ticket", { message: message.value.trim() })
-	if (!error.value) message.value = ""
+	await act("reply_ticket", { message: message.value.trim(), internal: internal.value ? 1 : 0 })
+	if (!error.value) {
+		message.value = ""
+		internal.value = false
+	}
 }
 
 function back() {

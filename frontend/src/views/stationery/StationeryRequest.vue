@@ -41,6 +41,29 @@
 				</div>
 
 				<!-- ========================= -->
+				<!-- TABS: my requests / the ones waiting on me -->
+				<!-- ========================= -->
+
+				<div v-if="!showForm" class="flex rounded-lg bg-gray-200 p-1">
+					<button
+						v-for="t in TABS"
+						:key="t.key"
+						type="button"
+						class="flex-1 rounded-md px-3 py-2 text-sm font-medium"
+						:class="tab === t.key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'"
+						@click="tab = t.key"
+					>
+						{{ __(t.label) }}
+						<span
+							v-if="t.key === 'approvals' && approvals.length"
+							class="ml-1 rounded-full bg-red-500 px-2 py-0.5 text-xs text-white"
+						>
+							{{ approvals.length }}
+						</span>
+					</button>
+				</div>
+
+				<!-- ========================= -->
 				<!-- ERROR -->
 				<!-- ========================= -->
 
@@ -200,20 +223,35 @@
 
 						<div class="flex flex-col gap-1">
 							<label class="text-sm font-medium">
-								{{ __("Approver") }}
+								{{ __("Approver L1") }}
 							</label>
 
 							<input
-								v-model="form.approver"
+								:value="
+									form.approver_name
+										? form.approver_name +
+										  (form.approver_department ? ' · ' + form.approver_department : '')
+										: form.approver
+								"
 								type="text"
 								readonly
 								class="w-full rounded-lg border border-gray-300 bg-gray-100 px-3 py-3 text-sm text-gray-600"
 								:placeholder="
 									loadingEmployee
 										? __('Loading...')
-										: __('Not configured')
+										: form.stationery
+										? __('Not configured')
+										: __('Select the stationery first')
 								"
 							/>
+							<!-- next levels (L2 / L3 / L4) of the stationery item -->
+							<p
+								v-for="lv in form.next_approvers"
+								:key="lv.level"
+								class="text-xs text-gray-600"
+							>
+								{{ __("Then {0}: {1}", [lv.level, lv.name + (lv.department ? " · " + lv.department : "")]) }}
+							</p>
 						</div>
 
 						<!-- ========================= -->
@@ -268,7 +306,7 @@
 				<!-- ========================= -->
 
 				<div
-					v-if="loading && !showForm"
+					v-if="loading && !showForm && tab === 'mine'"
 					class="rounded-lg bg-white p-6 text-center shadow-sm"
 				>
 					<p class="text-gray-500">
@@ -286,7 +324,7 @@
 
 				<div
 					v-else-if="
-						!showForm &&
+						!showForm && tab === 'mine' &&
 						requestList.length === 0
 					"
 					class="rounded-lg bg-white p-6 text-center shadow-sm"
@@ -306,7 +344,7 @@
 
 				<div
 					v-else-if="
-						!showForm &&
+						!showForm && tab === 'mine' &&
 						requestList.length > 0
 					"
 					class="flex flex-col gap-3"
@@ -384,7 +422,7 @@
 							<div v-if="item.approver">
 								<p class="text-xs text-gray-500">
 									{{ __("Approver") }}:
-									{{ item.approver }}
+									{{ item.approver_name || item.approver }}
 								</p>
 							</div>
 
@@ -410,15 +448,171 @@
 						</div>
 					</div>
 				</div>
+				<!-- ========================= -->
+				<!-- FOR MY APPROVAL -->
+				<!-- ========================= -->
+
+				<template v-if="!showForm && tab === 'approvals'">
+					<div v-if="loadingApprovals" class="rounded-lg bg-white p-6 text-center shadow-sm">
+						<p class="text-gray-500">{{ __("Loading...") }}</p>
+					</div>
+					<div v-else-if="!approvals.length" class="rounded-lg bg-white p-6 text-center shadow-sm">
+						<p class="text-gray-500">{{ __("No stationery request is waiting for your approval.") }}</p>
+					</div>
+					<div
+						v-for="item in approvals"
+						v-else
+						:key="item.name"
+						class="rounded-lg bg-white p-4 shadow-sm"
+						:class="item.name === props.id ? 'ring-2 ring-gray-900' : ''"
+					>
+						<div class="flex items-start justify-between gap-3">
+							<div>
+								<h3 class="text-base font-semibold">{{ item.quantity }} × {{ item.stationery }}</h3>
+								<p class="mt-1 text-sm text-gray-700">
+									{{ item.employee_name }}<span v-if="item.branch"> · {{ item.branch }}</span>
+								</p>
+								<p class="mt-1 text-xs text-gray-500">
+									{{ item.name }} · {{ formatDate(item.request_date) }}
+								</p>
+							</div>
+							<span class="rounded-full bg-yellow-100 px-3 py-1 text-xs text-yellow-800">
+								{{ __("Your level: {0}", [item.level]) }}
+							</span>
+						</div>
+						<p v-if="item.reason" class="mt-2 whitespace-pre-line text-sm text-gray-600">{{ item.reason }}</p>
+						<p
+							v-if="item.available_for_branch !== null && item.available_for_branch !== undefined"
+							class="mt-2 text-xs"
+							:class="item.available_for_branch >= item.quantity ? 'text-green-700' : 'text-red-600'"
+						>
+							{{ __("Available for this branch: {0}", [item.available_for_branch]) }}
+						</p>
+						<div class="mt-3 flex gap-2">
+							<button
+								type="button"
+								class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50"
+								:disabled="acting === item.name"
+								@click="act(item, 'Reject')"
+							>
+								{{ __("Reject") }}
+							</button>
+							<button
+								type="button"
+								class="flex-1 rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+								:disabled="acting === item.name"
+								@click="act(item, 'Approve')"
+							>
+								{{ acting === item.name ? __("Please wait...") : __("Approve") }}
+							</button>
+						</div>
+					</div>
+				</template>
 			</div>
+
+			<!-- ========================= -->
+			<!-- NOTICE POPUP (e.g. request window closed) -->
+			<!-- ========================= -->
+
+			<Dialog v-model="notice.show">
+				<template #body-title>
+					<h2 class="text-lg font-semibold">
+						{{ notice.title }}
+					</h2>
+				</template>
+
+				<template #body-content>
+					<p class="text-sm text-gray-700">
+						{{ notice.message }}
+					</p>
+				</template>
+
+				<template #actions>
+					<Button
+						variant="solid"
+						class="w-full py-5"
+						@click="notice.show = false"
+					>
+						{{ __("OK") }}
+					</Button>
+				</template>
+			</Dialog>
 		</template>
 	</BaseLayout>
 </template>
 
 <script setup>
-import { inject, onMounted, ref } from "vue"
+import { inject, onMounted, ref, watch } from "vue"
+import { Button, Dialog } from "frappe-ui"
 
 import BaseLayout from "@/components/BaseLayout.vue"
+
+// opened from a notification: /stationery-request/:id
+const props = defineProps({ id: { type: String, required: false } })
+
+const TABS = [
+	{ key: "mine", label: "My Requests" },
+	{ key: "approvals", label: "For My Approval" },
+]
+const tab = ref("mine")
+const approvals = ref([])
+const loadingApprovals = ref(false)
+const acting = ref("")
+
+const loadApprovals = async () => {
+	loadingApprovals.value = true
+	try {
+		const response = await fetch(
+			"/api/method/arown.arown.doctype.stationery_request.stationery_request.get_pending_approvals"
+		)
+		const result = await response.json()
+		approvals.value = response.ok ? result.message || [] : []
+	} catch (error) {
+		console.error("Error loading approvals:", error)
+	} finally {
+		loadingApprovals.value = false
+	}
+}
+
+// Approve / Reject at my level (the server checks it is my turn); the last approval issues the stock
+const act = async (item, action) => {
+	const question =
+		action === "Approve"
+			? __("Approve {0} × {1} for {2}?", [item.quantity, item.stationery, item.employee_name])
+			: __("Reject the request {0} of {1}?", [item.name, item.employee_name])
+	if (!window.confirm(question)) return
+	acting.value = item.name
+	try {
+		const response = await fetch("/api/method/frappe.model.workflow.apply_workflow", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				"X-Frappe-CSRF-Token": window.frappe?.csrf_token || window.csrf_token || "fetch",
+			},
+			body: JSON.stringify({ doc: { doctype: "Stationery Request", name: item.name }, action }),
+		})
+		const result = await response.json()
+		if (!response.ok) {
+			const message = getServerMessage(result)
+			showNotice(
+				message ? message.message : __("Could not {0} the request.", [action.toLowerCase()]),
+				message?.title || __("Not Done")
+			)
+			return
+		}
+		showNotice(
+			action === "Approve"
+				? __("{0} approved.", [item.name])
+				: __("{0} rejected.", [item.name]),
+			__("Done")
+		)
+		await Promise.all([loadApprovals(), loadRequests()])
+	} catch (error) {
+		console.error("Workflow action failed:", error)
+	} finally {
+		acting.value = ""
+	}
+}
 
 const __ = inject("$translate")
 
@@ -438,6 +632,65 @@ const showForm = ref(false)
 const errorMessage = ref("")
 
 /*
+ * Popup notice (friendly message instead of a red error)
+ */
+
+const notice = ref({
+	show: false,
+	title: "",
+	message: "",
+})
+
+const showNotice = (message, title) => {
+	notice.value = {
+		show: true,
+		title: title || __("Notice"),
+		message,
+	}
+}
+
+/*
+ * Error carrying the clean server message (frappe.throw text + title),
+ * not the Python "frappe.exceptions.ValidationError: ..." string.
+ */
+
+class ServerMessage extends Error {
+	constructor(message, title) {
+		super(message)
+		this.title = title
+	}
+}
+
+const stripHtml = (text) => {
+	const div = document.createElement("div")
+	div.innerHTML = text || ""
+	return (div.textContent || "").trim()
+}
+
+const getServerMessage = (result) => {
+	try {
+		const messages = JSON.parse(
+			result?._server_messages || "[]"
+		).map((m) =>
+			typeof m === "string" ? JSON.parse(m) : m
+		)
+
+		const last = messages[messages.length - 1]
+
+		if (last?.message) {
+			return new ServerMessage(
+				stripHtml(last.message),
+				last.title
+			)
+		}
+	} catch (e) {
+		console.error("Unable to read server message:", e)
+	}
+
+	return null
+}
+
+/*
  * Form
  */
 
@@ -448,6 +701,9 @@ const form = ref({
 	stationery: "",
 	quantity: "",
 	approver: "",
+	approver_name: "",
+	approver_department: "",
+	next_approvers: [],
 	reason: "",
 })
 
@@ -599,17 +855,8 @@ const loadEmployeeDetails = async () => {
 			employee.employee_name ||
 			employee.name
 
-		form.value.approver =
-			employee.custom_stationary_item_approver ||
-			""
-
-		if (!form.value.approver) {
-			throw new Error(
-				__(
-					"Stationery approver is not configured for your Employee record."
-				)
-			)
-		}
+		// the approver comes from the chosen stationery (else this employee's Stationery Approver)
+		await loadApprover()
 	} catch (error) {
 		console.error(
 			"Error loading employee details:",
@@ -625,6 +872,46 @@ const loadEmployeeDetails = async () => {
 		loadingEmployee.value = false
 	}
 }
+
+/*
+ * =========================
+ * APPROVER (from the stationery item)
+ * =========================
+ */
+
+const loadApprover = async () => {
+	if (!form.value.employee) return
+	try {
+		const params = new URLSearchParams({
+			stationery: form.value.stationery || "",
+			employee: form.value.employee,
+		})
+		const response = await fetch(
+			"/api/method/arown.arown.doctype.stationery_request.stationery_request.get_request_approver?" + params
+		)
+		const result = await response.json()
+		const approver = result.message || {}
+		form.value.approver = approver.approver || ""
+		form.value.approver_name = approver.approver_name || ""
+		form.value.approver_department = approver.approver_department || ""
+		form.value.next_approvers = ["l2", "l3", "l4"]
+			.filter((l) => approver[`approver_${l}`])
+			.map((l) => ({
+				level: l.toUpperCase(),
+				name: approver[`approver_${l}_name`] || approver[`approver_${l}`],
+				department: approver[`approver_${l}_department`] || "",
+			}))
+	} catch (error) {
+		console.error("Error loading approver:", error)
+	}
+}
+
+watch(
+	() => form.value.stationery,
+	() => {
+		if (showForm.value) loadApprover()
+	}
+)
 
 /*
  * =========================
@@ -705,6 +992,7 @@ const loadRequests = async () => {
 			"workflow_state",
 			"stock_updated",
 			"approver",
+			"approver_name",
 			"reason",
 		])
 
@@ -771,8 +1059,48 @@ const loadRequests = async () => {
  * =========================
  */
 
+/*
+ * Stationery can only be requested in the first week of the month
+ * (rule enforced on the server; checked here to show a popup up front).
+ */
+
+const checkRequestWindow = async () => {
+	try {
+		const response = await fetch(
+			"/api/method/arown.arown.doctype.stationery_request.stationery_request.get_request_window"
+		)
+
+		const result = await response.json()
+
+		if (!response.ok || !result.message) {
+			return true
+		}
+
+		if (!result.message.is_open) {
+			showNotice(
+				__(
+					"Stationery requests can only be made during the first week of the month (1st to {0}th). Please apply at the start of next month.",
+					[result.message.last_day]
+				),
+				__("Not Able to Apply")
+			)
+
+			return false
+		}
+	} catch (error) {
+		// let the server decide on save
+		console.error("Request window check failed:", error)
+	}
+
+	return true
+}
+
 const openForm = async () => {
 	errorMessage.value = ""
+
+	if (!(await checkRequestWindow())) {
+		return
+	}
 
 	form.value = {
 		employee: "",
@@ -781,6 +1109,9 @@ const openForm = async () => {
 		stationery: "",
 		quantity: "",
 		approver: "",
+		approver_name: "",
+		approver_department: "",
+		next_approvers: [],
 		reason: "",
 	}
 
@@ -859,7 +1190,7 @@ const submitRequest = async () => {
 
 	if (!form.value.approver) {
 		errorMessage.value = __(
-			"Stationery approver is not configured."
+			"No approver is set for this stationery. Ask the admin to set it."
 		)
 
 		return
@@ -948,6 +1279,13 @@ const submitRequest = async () => {
 				result
 			)
 
+			const serverMessage =
+				getServerMessage(result)
+
+			if (serverMessage) {
+				throw serverMessage
+			}
+
 			throw new Error(
 				result?.exception ||
 					result?.message ||
@@ -1009,6 +1347,12 @@ const submitRequest = async () => {
 			"Error submitting stationery request:",
 			error
 		)
+
+		if (error instanceof ServerMessage) {
+			showNotice(error.message, error.title)
+
+			return
+		}
 
 		errorMessage.value =
 			error.message ||
@@ -1072,6 +1416,13 @@ const submitWorkflow = async (
 			result
 		)
 
+		const serverMessage =
+			getServerMessage(result)
+
+		if (serverMessage) {
+			throw serverMessage
+		}
+
 		throw new Error(
 			result?.exception ||
 				result?.message ||
@@ -1122,6 +1473,9 @@ const resetForm = () => {
 		stationery: "",
 		quantity: "",
 		approver: "",
+		approver_name: "",
+		approver_department: "",
+		next_approvers: [],
 		reason: "",
 	}
 }
@@ -1146,7 +1500,10 @@ const closeForm = () => {
  * =========================
  */
 
-onMounted(() => {
+onMounted(async () => {
 	loadRequests()
+	await loadApprovals()
+	// from a notification: show the request in the approvals tab when it is waiting on me
+	if (props.id && approvals.value.some((a) => a.name === props.id)) tab.value = "approvals"
 })
 </script>

@@ -99,8 +99,8 @@
 						<label class="text-sm font-medium">{{ __("Which asset?") }} *</label>
 						<select v-model="form.asset" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
 							<option value="">{{ __("Select your asset") }}</option>
-							<option v-for="a in options.my_assets" :key="a.name" :value="a.name">
-								{{ a.asset_name }} · {{ a.name }}{{ a.serial_number ? " · " + a.serial_number : "" }}
+							<option v-for="a in options.my_assets" :key="a.unit || a.name" :value="a.name">
+								{{ a.asset_name }}{{ a.serial_number ? " · " + a.serial_number : "" }}{{ a.warranty ? " · " + a.warranty : "" }}
 							</option>
 						</select>
 						<p v-if="!options.my_assets?.length" class="text-xs text-red-600">
@@ -146,8 +146,8 @@
 						</p>
 					</div>
 
-					<div class="flex flex-col gap-1">
-						<label class="text-sm font-medium">{{ isFeedback ? __("For / Report To") : __("Report To") }}</label>
+					<div v-if="!isFeedback" class="flex flex-col gap-1">
+						<label class="text-sm font-medium">{{ __("Report To") }}</label>
 						<PersonPicker
 							v-model="form.report_to"
 							kind="report_to"
@@ -183,6 +183,24 @@
 							class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
 							:placeholder="isFeedback ? __('Your feedback') : __('What happened? When? Who was involved?')"
 						></textarea>
+					</div>
+
+					<!-- feedback: optional star rating -->
+					<div v-if="isFeedback" class="flex flex-col gap-1">
+						<label class="text-sm font-medium">{{ __("Your rating") }}</label>
+						<div class="flex items-center gap-1 text-3xl">
+							<button
+								v-for="n in 5"
+								:key="n"
+								type="button"
+								:aria-label="__('{0} stars', [n])"
+								:class="n <= form.feedback_rating ? 'text-yellow-500' : 'text-gray-300'"
+								@click="form.feedback_rating = form.feedback_rating === n ? 0 : n"
+							>
+								★
+							</button>
+							<span v-if="form.feedback_rating" class="ml-2 text-sm text-gray-500">{{ form.feedback_rating }}/5</span>
+						</div>
 					</div>
 
 					<div class="flex flex-col gap-1">
@@ -226,7 +244,7 @@
 						</button>
 					</div>
 
-					<div class="flex gap-2 overflow-x-auto">
+					<div v-if="!isFeedback" class="flex gap-2 overflow-x-auto">
 						<button
 							v-for="g in groups"
 							:key="g.key"
@@ -251,7 +269,8 @@
 						v-else
 						:key="t.ticket"
 						type="button"
-						class="flex flex-col gap-2 rounded-lg bg-white p-4 text-left shadow-sm"
+						class="flex flex-col gap-2 rounded-lg border-l-4 bg-white p-4 text-left shadow-sm"
+						:class="t.feedback_only ? 'border-yellow-400' : STATUS_BORDER[t.status] || 'border-gray-300'"
 						@click="openTicket(t.ticket)"
 					>
 						<div class="flex items-start justify-between gap-3">
@@ -261,11 +280,17 @@
 									{{ t.ticket }} · {{ t.category }}<template v-if="isFeedback || tab === 'assigned'"> · {{ t.ticket_type }}</template>
 								</p>
 							</div>
-							<span class="shrink-0 rounded-full px-2 py-1 text-xs" :class="STATUS_CLASS[t.status] || 'bg-gray-100'">
+							<span v-if="t.feedback_only" class="shrink-0 text-sm text-yellow-500">
+								{{ t.feedback_rating ? "★".repeat(t.feedback_rating) : "" }}
+							</span>
+							<span v-else class="shrink-0 rounded-full px-2 py-1 text-xs" :class="STATUS_CLASS[t.status] || 'bg-gray-100'">
 								{{ __(t.status) }}
 							</span>
 						</div>
 						<div class="flex flex-wrap gap-2 text-xs">
+							<span v-if="t.priority && !t.feedback_only" class="rounded px-2 py-0.5 font-medium" :class="PRIORITY_CLASS[t.priority]">
+								{{ __(t.priority) }}
+							</span>
 							<span v-if="t.escalation_level" class="rounded bg-red-50 px-2 py-0.5 text-red-700">
 								{{ __("Escalated L{0}", [t.escalation_level]) }}
 							</span>
@@ -298,7 +323,7 @@ import { onIonViewWillEnter } from "@ionic/vue"
 
 import BaseLayout from "@/components/BaseLayout.vue"
 import PersonPicker from "./PersonPicker.vue"
-import { FEEDBACK_TYPES, STATUS_CLASS, get, post, uploadFile } from "./api"
+import { FEEDBACK_TYPES, PRIORITY_CLASS, STATUS_BORDER, STATUS_CLASS, get, post, uploadFile } from "./api"
 
 const __ = inject("$translate")
 const router = useRouter()
@@ -433,6 +458,7 @@ const emptyForm = () => ({
 	subject: "",
 	description: "",
 	is_anonymous: false,
+	feedback_rating: 0,
 })
 const form = ref(emptyForm())
 
@@ -483,7 +509,8 @@ async function submit() {
 			description: f.description.trim(),
 			against_user: needsAgainst && f.against_kind === "person" ? f.against[0]?.user || null : null,
 			against_department: needsAgainst && f.against_kind === "department" ? f.against_department || null : null,
-			report_to: JSON.stringify(f.report_to.map((p) => p.user)),
+			report_to: isFeedback.value ? null : JSON.stringify(f.report_to.map((p) => p.user)),
+			feedback_rating: isFeedback.value && f.feedback_rating ? f.feedback_rating : null,
 			is_anonymous: isFeedback.value && f.is_anonymous ? 1 : 0,
 			asset: isAssetCategory.value ? f.asset : null,
 		})

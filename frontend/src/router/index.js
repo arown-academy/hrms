@@ -104,6 +104,7 @@ import leaveRoutes from "./leaves"
 import claimRoutes from "./claims"
 import employeeAdvanceRoutes from "./advances"
 import salarySlipRoutes from "./salary_slips"
+import resignationRoutes from "./resignations"
 
 const routes = [
 	{
@@ -144,9 +145,25 @@ const routes = [
 				component: () => import("@/views/salary_slip/Dashboard.vue"),
 			},
 			{
+				// My Tasks = Task Assignments (arown app, 21 Nov 2026); the old weekly Employee Task screen stays only for
+				// its old notifications (/employee-task/:id)
 				path: "/dashboard/employee-tasks",
 				name: "EmployeeTasksDashboard",
-				component: () => import("@/views/employee_task/Dashboard.vue"),
+				component: () => import("@/views/task_assignment/TaskList.vue"),
+			},
+			{
+				// name used by the Notifications page: <DocType without spaces>DetailView
+				path: "/task-assignment/:id",
+				name: "TaskAssignmentDetailView",
+				component: () => import("@/views/task_assignment/TaskDetail.vue"),
+				props: true,
+			},
+			{
+				// a task sheet from a notification (name = <DocType without spaces>DetailView, see Notifications.vue)
+				path: "/employee-task/:id",
+				name: "EmployeeTaskDetailView",
+				component: () => import("@/views/task_assignment/FromEmployeeTask.vue"),
+				props: true,
 			},
 			// Complaints / Feedback = Support Tickets of the Arown LMS support desk (views/support)
 			{
@@ -173,6 +190,14 @@ const routes = [
 			name: "StationeryRequestDashboard",
 			component: () =>
 				import("@/views/stationery/StationeryRequest.vue"),
+		},
+		{
+			// a request opened from a notification (name = <DocType without spaces>DetailView, see Notifications.vue)
+			path: "/stationery-request/:id",
+			name: "StationeryRequestDetailView",
+			component: () =>
+				import("@/views/stationery/StationeryRequest.vue"),
+			props: true,
 		},
 		],
 	},
@@ -216,6 +241,7 @@ const routes = [
 	...claimRoutes,
 	...employeeAdvanceRoutes,
 	...salarySlipRoutes,
+	...resignationRoutes,
 ]
 
 const router = createRouter({

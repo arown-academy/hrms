@@ -29,6 +29,7 @@ import LeaveIcon from "@/components/icons/LeaveIcon.vue"
 import ExpenseIcon from "@/components/icons/ExpenseIcon.vue"
 import EmployeeAdvanceIcon from "@/components/icons/EmployeeAdvanceIcon.vue"
 import SalaryIcon from "@/components/icons/SalaryIcon.vue"
+import ResignationIcon from "@/components/icons/ResignationIcon.vue"
 
 const __ = inject("$translate")
 
@@ -98,5 +99,12 @@ const quickLinks = [
 	title: __("Stationery Request"),
 	route: "StationeryRequestDashboard",
 },
+
+	// opens the employee's resignation in progress instead, if there is one
+	{
+		icon: markRaw(ResignationIcon),
+		title: __("Resignation"),
+		route: "EmployeeResignationFormView",
+	},
 ]
 </script>

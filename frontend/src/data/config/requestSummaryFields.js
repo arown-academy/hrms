@@ -133,6 +133,22 @@ export const EXPENSE_REQUEST_FIELDS = [
 	{ fieldname: "workflow_state", label: "Status", fieldtype: "Data" },
 ]
 
+// Employee Resignation (arown): Reporting Manager -> HR approve
+export const EMPLOYEE_RESIGNATION_FIELDS = [
+	{ fieldname: "name", label: "ID", fieldtype: "Data" },
+	{ fieldname: "employee_name", label: "Employee", fieldtype: "Data" },
+	{ fieldname: "department", label: "Department", fieldtype: "Data" },
+	{ fieldname: "designation", label: "Designation", fieldtype: "Data" },
+	{ fieldname: "resignation_date", label: "Resignation Date", fieldtype: "Date" },
+	{ fieldname: "notice_period_days", label: "Notice Period (Days)", fieldtype: "Int" },
+	{ fieldname: "expected_relieving_date", label: "Requested Last Working Day", fieldtype: "Date" },
+	{ fieldname: "relieving_date", label: "Approved Relieving Date", fieldtype: "Date" },
+	{ fieldname: "reason", label: "Reason for Leaving", fieldtype: "Data" },
+	{ fieldname: "resignation_letter", label: "Resignation Letter / Details", fieldtype: "Small Text" },
+	{ fieldname: "remarks", label: "Approver Remarks", fieldtype: "Small Text" },
+	{ fieldname: "workflow_state", label: "Status", fieldtype: "Data" },
+]
+
 export const ATTENDANCE_REQUEST_FIELDS = [
 	{
 		fieldname: "name",

@@ -41,5 +41,11 @@ class PWANotification(Document):
 			return f"{base_url}/expense-claims/{self.reference_document_name}"
 		elif self.reference_document_type == "Support Ticket":  # Arown: complaints / feedback
 			return f"{base_url}/support-ticket/{self.reference_document_name}"
+		elif self.reference_document_type == "Employee Task":  # Arown: My Tasks (review / messages)
+			return f"{base_url}/employee-task/{self.reference_document_name}"
+		elif self.reference_document_type == "Task Assignment":  # Arown: My Tasks (task loop + chat)
+			return f"{base_url}/task-assignment/{self.reference_document_name}"
+		elif self.reference_document_type == "Employee Resignation":  # Arown: resignation from the mobile app
+			return f"{base_url}/resignations/{self.reference_document_name}"
 
 		return base_url
