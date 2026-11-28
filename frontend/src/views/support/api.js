@@ -57,14 +57,34 @@ export async function uploadFile(ticket, file) {
 	)
 }
 
+// status pill: one strong colour per status; the same colour is the strip on the left of a ticket card
 export const STATUS_CLASS = {
-	Open: "bg-blue-100 text-blue-700",
-	Assigned: "bg-blue-100 text-blue-700",
-	"In Progress": "bg-yellow-100 text-yellow-800",
-	"Waiting on Requester": "bg-orange-100 text-orange-700",
-	Resolved: "bg-green-100 text-green-700",
-	Closed: "bg-gray-100 text-gray-600",
-	Rejected: "bg-red-100 text-red-700",
+	Open: "bg-blue-600 text-white",
+	Assigned: "bg-cyan-600 text-white",
+	"In Progress": "bg-amber-500 text-white",
+	"Waiting on Requester": "bg-orange-500 text-white",
+	Resolved: "bg-green-500 text-white",
+	Closed: "bg-green-700 text-white",
+	Rejected: "bg-red-600 text-white",
+}
+
+// coloured strip on the left of a ticket card
+export const STATUS_BORDER = {
+	Open: "border-blue-500",
+	Assigned: "border-cyan-600",
+	"In Progress": "border-amber-500",
+	"Waiting on Requester": "border-orange-500",
+	Resolved: "border-green-500",
+	Closed: "border-green-700",
+	Rejected: "border-red-500",
+}
+
+// priority badge
+export const PRIORITY_CLASS = {
+	Critical: "bg-red-600 text-white",
+	High: "bg-orange-100 text-orange-700",
+	Medium: "bg-yellow-100 text-yellow-800",
+	Low: "bg-gray-100 text-gray-600",
 }
 
 export const FEEDBACK_TYPES = ["Suggestion", "Appreciation"]
