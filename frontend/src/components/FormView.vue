@@ -135,6 +135,8 @@
 				</template>
 
 				<div class="flex flex-col space-y-4 p-4" v-else>
+					<!-- arown: content above the fields (e.g. the resignation's exit process panel) -->
+					<slot name="beforeFields"></slot>
 					<FormField
 						v-for="field in props.fields"
 						:key="field.name"
