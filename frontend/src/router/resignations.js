@@ -19,4 +19,26 @@ const routes = [
 	},
 ]
 
+// exit process (arown/exit_process.py): exit interview form + clearance progress (signing is done in desk)
+routes.push(
+	{
+		name: "EmployeeExitInterviewFormView",
+		path: "/exit-interview/new/:resignation",
+		props: true,
+		component: () => import("@/views/exit_interview/Form.vue"),
+	},
+	{
+		name: "EmployeeExitInterviewDetailView",
+		path: "/exit-interview/:id",
+		props: true,
+		component: () => import("@/views/exit_interview/Form.vue"),
+	},
+	{
+		name: "EmployeeClearanceDetailView",
+		path: "/clearance/:id",
+		props: true,
+		component: () => import("@/views/exit_interview/Clearance.vue"),
+	}
+)
+
 export default routes

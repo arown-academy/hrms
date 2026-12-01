@@ -10,7 +10,12 @@
 				:id="props.id"
 				:showAttachmentView="true"
 				@validateForm="validateForm"
-			/>
+			>
+				<!-- exit process (arown/exit_process.py): exit interview, clearance progress -->
+				<template #beforeFields>
+					<ExitProcessPanel v-if="props.id" :resignation="props.id" />
+				</template>
+			</FormView>
 		</ion-content>
 	</ion-page>
 </template>
@@ -24,6 +29,7 @@ import { ref, watch, inject } from "vue"
 import { useRouter } from "vue-router"
 
 import FormView from "@/components/FormView.vue"
+import ExitProcessPanel from "@/components/ExitProcessPanel.vue"
 
 const router = useRouter()
 const __ = inject("$translate")
@@ -102,7 +108,7 @@ const defaults = createResource({
 			return
 		}
 		resignation.value.notice_period_days = data?.notice_period_days || 0
-		resignation.value.manager_approver_name = data?.manager_approver_name || __("Not set - goes to HR")
+		resignation.value.manager_approver_name = data?.manager_approver_name || __("Not set - ask HR")
 		resignation.value.hr_approver_name = data?.hr_approver_name || __(NOT_SET)
 		setLastWorkingDay()
 	},
@@ -165,7 +171,7 @@ function validateForm() {
 	if (!props.id) resignation.value.employee = employee.data.name
 	// placeholders shown before saving; the server sets the real names
 	if (resignation.value.hr_approver_name === __(NOT_SET)) resignation.value.hr_approver_name = ""
-	if (resignation.value.manager_approver_name === __("Not set - goes to HR"))
+	if (resignation.value.manager_approver_name === __("Not set - ask HR"))
 		resignation.value.manager_approver_name = ""
 }
 </script>
