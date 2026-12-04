@@ -10,7 +10,30 @@
 				:id="props.id"
 				:showAttachmentView="true"
 				@validateForm="validateForm"
-			/>
+			>
+				<!-- arown 4 Dec 2026: Compensatory Off needs an approved comp off request first -->
+				<template #beforeFields>
+					<div
+						v-if="compOffNotice"
+						:class="[
+							'flex flex-col gap-2 rounded-md p-3 text-sm',
+							compOffNotice === 'empty' ? 'bg-orange-50 text-orange-800' : 'bg-gray-50 text-gray-700',
+						]"
+					>
+						<span v-if="compOffNotice === 'empty'">
+							{{ __("You have no {0} balance for these dates. First request comp off for the holiday you worked; once HR approves it, you can apply this leave.", [leaveApplication.leave_type]) }}
+						</span>
+						<span v-else>
+							{{ __("Taking comp off for a holiday you worked? Request it first; once HR approves, Compensatory Off appears in the leave types here.") }}
+						</span>
+						<router-link :to="{ name: 'CompensatoryLeaveRequestFormView' }" v-slot="{ navigate }">
+							<Button @click="navigate" :variant="compOffNotice === 'empty' ? 'solid' : 'subtle'" class="w-full">
+								{{ __("Request Comp Off") }}
+							</Button>
+						</router-link>
+					</div>
+				</template>
+			</FormView>
 		</ion-content>
 	</ion-page>
 </template>
@@ -18,9 +41,10 @@
 <script setup>
 import { IonPage, IonContent } from "@ionic/vue"
 import { createResource } from "frappe-ui"
-import { ref, watch, inject, nextTick } from "vue"
+import { ref, watch, inject, nextTick, computed } from "vue"
 
 import FormView from "@/components/FormView.vue"
+import { compensatoryLeaveTypes } from "@/data/compensatoryLeaves"
 
 const dayjs = inject("$dayjs")
 const __ = inject("$translate")
@@ -38,6 +62,24 @@ const currEmployee = ref(sessionEmployee.data.name)
 
 // reactive object to store form data
 const leaveApplication = ref({})
+
+// Compensatory Off only comes from an approved comp off request: the leave type list (hrms.api.get_leave_types) shows it
+// only once it is allocated. "missing" = not in the list yet; "empty" = picked, but no balance on the chosen dates.
+const compOffNotice = computed(() => {
+	const compTypes = compensatoryLeaveTypes.data
+	if (props.id || !compTypes?.length || !leaveTypes.data) return null
+	const leave = leaveApplication.value
+	if (
+		compTypes.includes(leave.leave_type) &&
+		leave.from_date &&
+		leave.leave_balance !== undefined &&
+		leave.leave_balance !== null &&
+		leave.leave_balance <= 0
+	)
+		return "empty"
+	if (!compTypes.some((t) => leaveTypes.data.includes(t))) return "missing"
+	return null
+})
 
 // For existing docs, watchers fire during initial data population from the DB.
 // This flag prevents setLeaveBalance() from overwriting the stored

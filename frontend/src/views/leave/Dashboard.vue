@@ -26,6 +26,25 @@
 							listButtonRoute="LeaveApplicationListView"
 						/>
 					</div>
+					<!-- arown 4 Dec 2026: comp off = Compensatory Leave Request (HR approves -> leave balance) -->
+					<div>
+						<div class="text-lg text-gray-800 font-bold">{{ __("Comp Off Requests") }}</div>
+						<RequestList
+							:component="markRaw(CompensatoryLeaveRequestItem)"
+							:items="myCompOffRequests.data?.slice(0, 5)"
+							:addListButton="true"
+							listButtonRoute="CompensatoryLeaveRequestListView"
+							:emptyStateMessage="__('Worked on a holiday? Request comp off for that day.')"
+						/>
+						<router-link
+							:to="{ name: 'CompensatoryLeaveRequestFormView' }"
+							v-slot="{ navigate }"
+						>
+							<Button @click="navigate" variant="subtle" class="py-5 text-base w-full mt-3">
+								{{ __("Request Comp Off") }}
+							</Button>
+						</router-link>
+					</div>
 					<Holidays />
 				</div>
 			</div>
@@ -43,4 +62,6 @@ import LeaveRequestItem from "@/components/LeaveRequestItem.vue"
 import Holidays from "@/components/Holidays.vue"
 
 import { myLeaves } from "@/data/leaves"
+import CompensatoryLeaveRequestItem from "@/components/CompensatoryLeaveRequestItem.vue"
+import { myCompOffRequests } from "@/data/compensatoryLeaves"
 </script>
