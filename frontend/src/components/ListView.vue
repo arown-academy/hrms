@@ -153,6 +153,7 @@ import ExpenseClaimItem from "@/components/ExpenseClaimItem.vue"
 import ExpenseRequestItem from "@/components/ExpenseRequestItem.vue"
 import EmployeeAdvanceItem from "@/components/EmployeeAdvanceItem.vue"
 import EmployeeResignationItem from "@/components/EmployeeResignationItem.vue"
+import CompensatoryLeaveRequestItem from "@/components/CompensatoryLeaveRequestItem.vue"
 import ListFiltersActionSheet from "@/components/ListFiltersActionSheet.vue"
 import CustomIonModal from "@/components/CustomIonModal.vue"
 import RequestActionSheet from "@/components/RequestActionSheet.vue"
@@ -201,6 +202,7 @@ const listItemComponent = {
 	"Expense Request": markRaw(ExpenseRequestItem),
 	"Employee Advance": markRaw(EmployeeAdvanceItem),
 	"Employee Resignation": markRaw(EmployeeResignationItem),
+	"Compensatory Leave Request": markRaw(CompensatoryLeaveRequestItem),
 }
 
 const router = useRouter()

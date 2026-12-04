@@ -57,6 +57,7 @@ import {
 	ATTENDANCE_REQUEST_FIELDS,
 	SHIFT_REQUEST_FIELDS,
 	SHIFT_FIELDS,
+	COMPENSATORY_LEAVE_REQUEST_FIELDS,
 } from "@/data/config/requestSummaryFields"
 
 const __ = inject("$translate")
@@ -93,6 +94,7 @@ const fieldsMap = {
 	"Attendance Request": ATTENDANCE_REQUEST_FIELDS,
 	"Shift Request": SHIFT_REQUEST_FIELDS,
 	"Shift Assignment": SHIFT_FIELDS,
+	"Compensatory Leave Request": COMPENSATORY_LEAVE_REQUEST_FIELDS,
 }
 
 const isRequestModalOpen = ref(false)

@@ -290,3 +290,23 @@ export const EMPLOYEE_CHECKIN_FIELDS = [
 		fieldtype: "geolocation",
 	},
 ]
+
+export const COMPENSATORY_LEAVE_REQUEST_FIELDS = [
+	{ fieldname: "name", label: "ID", fieldtype: "Data" },
+	{ fieldname: "employee_name", label: "Employee", fieldtype: "Data" },
+	{ fieldname: "leave_type", label: "Leave Type", fieldtype: "Link" },
+	{ fieldname: "custom_comp_off_for", label: "Comp Off For", fieldtype: "Data" },
+	{ fieldname: "work_dates", label: "Worked On", fieldtype: "Data" },
+	{ fieldname: "custom_extra_hours", label: "Extra Hours Worked", fieldtype: "Float" },
+	{ fieldname: "comp_off_days", label: "Comp Off Days", fieldtype: "Float" },
+	{ fieldname: "half_day", label: "Half Day", fieldtype: "Check" },
+	{ fieldname: "half_day_date", label: "Half Day Date", fieldtype: "Date" },
+	{ fieldname: "workflow_state", label: "Status", fieldtype: "Data" },
+	{ fieldname: "custom_leave_approver", label: "Approver L1", fieldtype: "Link" },
+	{ fieldname: "custom_leave_approver_l2", label: "Approver L2", fieldtype: "Link" },
+	{ fieldname: "custom_leave_approver_l3", label: "Approver L3", fieldtype: "Link" },
+	{ fieldname: "custom_leave_approver_l4", label: "Approver L4", fieldtype: "Link" },
+	{ fieldname: "leave_allocation", label: "Leave Allocation", fieldtype: "Link" },
+	{ fieldname: "reason", label: "Reason", fieldtype: "Small Text" },
+	{ fieldname: "custom_remarks", label: "Approver Remarks", fieldtype: "Small Text" },
+]

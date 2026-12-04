@@ -24,6 +24,7 @@ import { myClaims, teamClaims } from "@/data/claims"
 import { myExpenseRequests, teamExpenseRequests } from "@/data/expenseRequests"
 import { myLeaves, teamLeaves } from "@/data/leaves"
 import { myResignations, teamResignations } from "@/data/resignations"
+import { myCompOffRequests, teamCompOffRequests } from "@/data/compensatoryLeaves"
 
 import AttendanceRequestItem from "@/components/AttendanceRequestItem.vue"
 import ExpenseClaimItem from "@/components/ExpenseClaimItem.vue"
@@ -31,6 +32,7 @@ import ExpenseRequestItem from "@/components/ExpenseRequestItem.vue"
 import EmployeeResignationItem from "@/components/EmployeeResignationItem.vue"
 import LeaveRequestItem from "@/components/LeaveRequestItem.vue"
 import ShiftRequestItem from "@/components/ShiftRequestItem.vue"
+import CompensatoryLeaveRequestItem from "@/components/CompensatoryLeaveRequestItem.vue"
 
 import { useListUpdate } from "@/composables/realtime"
 
@@ -40,15 +42,15 @@ const socket = inject("$socket")
 const TAB_BUTTONS = ["My Requests", "Team Requests"] // __("My Requests"), __("Team Requests")
 
 const myRequests = computed(() =>
-	updateRequestDetails(myLeaves, myClaims, myShiftRequests, myAttendanceRequests, myExpenseRequests, myResignations)
+	updateRequestDetails(myLeaves, myClaims, myShiftRequests, myAttendanceRequests, myExpenseRequests, myResignations, myCompOffRequests)
 )
 
 const teamRequests = computed(() =>
-	updateRequestDetails(teamLeaves, teamClaims, teamShiftRequests, teamAttendanceRequests, teamExpenseRequests, teamResignations)
+	updateRequestDetails(teamLeaves, teamClaims, teamShiftRequests, teamAttendanceRequests, teamExpenseRequests, teamResignations, teamCompOffRequests)
 )
 
-function updateRequestDetails(leaves, claims, shiftRequests, attendanceRequests, expenseRequests, resignations) {
-	const requests = [leaves, claims, shiftRequests, attendanceRequests, expenseRequests, resignations].reduce(
+function updateRequestDetails(leaves, claims, shiftRequests, attendanceRequests, expenseRequests, resignations, compOffRequests) {
+	const requests = [leaves, claims, shiftRequests, attendanceRequests, expenseRequests, resignations, compOffRequests].reduce(
 		(acc, resource) => acc.concat(resource?.data || []),
 		[]
 	)
@@ -60,6 +62,7 @@ function updateRequestDetails(leaves, claims, shiftRequests, attendanceRequests,
 		"Employee Resignation": EmployeeResignationItem,
 		"Shift Request": ShiftRequestItem,
 		"Attendance Request": AttendanceRequestItem,
+		"Compensatory Leave Request": CompensatoryLeaveRequestItem,
 	}
 	requests.forEach((request) => {
 		request.component = markRaw(componentMap[request.doctype])
@@ -84,5 +87,9 @@ onMounted(() => {
 	useListUpdate(socket, "Employee Resignation", () => teamResignations.reload())
 	useListUpdate(socket, "Shift Request", () => teamShiftRequests.reload())
 	useListUpdate(socket, "Attendance Request", () => teamAttendanceRequests.reload())
+	useListUpdate(socket, "Compensatory Leave Request", () => {
+		teamCompOffRequests.reload()
+		myCompOffRequests.reload()
+	})
 })
 </script>
