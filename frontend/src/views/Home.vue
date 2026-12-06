@@ -30,10 +30,18 @@ import ExpenseIcon from "@/components/icons/ExpenseIcon.vue"
 import EmployeeAdvanceIcon from "@/components/icons/EmployeeAdvanceIcon.vue"
 import SalaryIcon from "@/components/icons/SalaryIcon.vue"
 import ResignationIcon from "@/components/icons/ResignationIcon.vue"
+import ProfileIcon from "@/components/icons/ProfileIcon.vue"
 
 const __ = inject("$translate")
 
 const quickLinks = [
+	// the employee's own contact / address / emergency / personal / document details -> HRMS Employee
+	{
+		icon: markRaw(ProfileIcon),
+		title: __("Update Personal Details"),
+		route: "MyPersonalDetails",
+	},
+
 	{
 		icon: markRaw(AttendanceIcon),
 		title: __("Request Attendance"),

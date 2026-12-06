@@ -56,6 +56,34 @@ export async function postForm(method, params = {}, file = null) {
 	)
 }
 
+// the same calls as the Admin Portal's Give Tasks (6 Dec 2026, user: "make both same"): arown_lms.api.tasks -
+// assignees (yourself + the people you manage, everyone for HR / super admin), periods (quarters / weeks / categories),
+// assign (team check, attachment, people working together)
+export async function lms(method, params = {}) {
+	return parse(
+		await fetch(`/api/method/arown_lms.api.tasks.${method}`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json", Accept: "application/json", "X-Frappe-CSRF-Token": csrf() },
+			body: JSON.stringify(params),
+		})
+	)
+}
+
+// a private file the server then attaches (create_task / add_task reference files, assign attachment) -> file_url
+export async function uploadFile(file) {
+	const form = new FormData()
+	form.append("file", file, file.name)
+	form.append("is_private", "1")
+	const result = await parse(
+		await fetch("/api/method/upload_file", {
+			method: "POST",
+			headers: { Accept: "application/json", "X-Frappe-CSRF-Token": csrf() },
+			body: form,
+		})
+	)
+	return result.file_url
+}
+
 // one colour per status: pill + the strip on the left of a card
 export const STATUS_CLASS = {
 	Open: "bg-orange-500 text-white",

@@ -11,7 +11,7 @@
 						<h1 class="text-xl font-semibold">{{ showForm ? __("New Task") : __("My Tasks") }}</h1>
 					</div>
 					<button
-						v-if="!showForm"
+						v-if="!showForm && badges.can_create"
 						type="button"
 						class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white"
 						@click="openForm"
@@ -23,7 +23,45 @@
 				<div v-if="error" class="rounded-lg bg-red-50 p-3 text-sm text-red-600">{{ error }}</div>
 
 				<!-- ===================== NEW TASK ===================== -->
+				<!-- same fields as the Admin Portal's Give Tasks and the desk form (6 Dec 2026, user): To (searchable, only
+				the people you may give tasks to), Also working on it, Title, Category, Quarter / Week, Period,
+				Instructions, Reference Document, Tasks with due date / priority / details / reference file -->
 				<div v-if="showForm" class="flex flex-col gap-4 rounded-lg bg-white p-4 shadow-sm">
+					<div class="flex flex-col gap-1">
+						<label class="text-sm font-medium">{{ __("Assign To") }} *</label>
+						<PersonPicker v-model="form.employee" :options="peopleOptions" :loading="loadingPeople" />
+					</div>
+
+					<div class="flex flex-col gap-2">
+						<template v-if="form.also.length">
+							<label class="text-sm font-medium">{{ __("Also working on it") }}</label>
+							<div v-for="(p, i) in form.also" :key="i" class="flex items-start gap-2">
+								<div class="flex-1">
+									<PersonPicker
+										:model-value="p"
+										:options="alsoOptions(i)"
+										:loading="loadingPeople"
+										@update:model-value="(v) => (form.also[i] = v)"
+									/>
+								</div>
+								<button
+									type="button"
+									class="px-1 pt-2 text-lg text-gray-400"
+									:aria-label="__('Remove person')"
+									@click="form.also.splice(i, 1)"
+								>
+									×
+								</button>
+							</div>
+						</template>
+						<button type="button" class="self-start text-sm font-medium text-blue-600" @click="form.also.push('')">
+							+ {{ __("Add person") }}
+						</button>
+						<p v-if="form.also.length" class="text-xs text-gray-500">
+							{{ __("Everyone gets the same tasks: each of them can start and finish them and write in the chat; you review.") }}
+						</p>
+					</div>
+
 					<div class="flex flex-col gap-1">
 						<label class="text-sm font-medium">{{ __("Title") }} *</label>
 						<input
@@ -39,7 +77,7 @@
 						<label class="text-sm font-medium">{{ __("Category") }}</label>
 						<div class="flex flex-wrap gap-2">
 							<button
-								v-for="c in CATEGORIES"
+								v-for="c in categoryOptions"
 								:key="c"
 								type="button"
 								class="rounded-full border px-3 py-1 text-xs"
@@ -51,36 +89,74 @@
 						</div>
 					</div>
 
-					<div class="flex flex-col gap-1">
-						<label class="text-sm font-medium">{{ __("Assign To") }} *</label>
-						<input
-							v-model="employeeSearch"
-							type="text"
-							class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-							:placeholder="__('Search the employee')"
-						/>
-						<select v-model="form.employee" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
-							<option value="">{{ loadingEmployees ? __("Loading...") : __("Select the employee") }}</option>
-							<option v-for="e in filteredEmployees" :key="e.name" :value="e.name">
-								{{ e.employee_name }}{{ e.designation ? " · " + e.designation : "" }}
-							</option>
-						</select>
+					<div class="grid grid-cols-2 gap-2">
+						<div class="flex flex-col gap-1">
+							<label class="text-sm font-medium">{{ __("Quarter") }}</label>
+							<select v-model="form.quarter" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+								<option value="">{{ __("No quarter") }}</option>
+								<option v-for="q in periods.quarters" :key="q.quarter" :value="q.quarter">{{ q.quarter }}</option>
+							</select>
+						</div>
+						<div class="flex flex-col gap-1">
+							<label class="text-sm font-medium">{{ __("Week") }}</label>
+							<select
+								v-model="form.week"
+								:disabled="!form.quarter"
+								class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100"
+							>
+								<option value="">{{ __("Week") }}</option>
+								<option v-for="w in weeks" :key="w.week" :value="w.week">
+									{{ w.week }} · {{ formatDate(w.from_date) }} - {{ formatDate(w.to_date) }}
+								</option>
+							</select>
+						</div>
 					</div>
 
 					<div class="flex flex-col gap-1">
 						<label class="text-sm font-medium">{{ __("Period") }} *</label>
 						<div class="grid grid-cols-2 gap-2">
-							<input v-model="form.from_date" type="date" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" @change="onFrom" />
+							<input
+								v-model="form.from_date"
+								type="date"
+								class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+								@change="onFrom"
+							/>
 							<input
 								v-model="form.to_date"
 								type="date"
 								:min="form.from_date"
 								class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+								@change="datesChanged"
 							/>
 						</div>
 						<div class="flex gap-2 text-xs">
 							<button type="button" class="rounded-full border border-gray-300 px-3 py-1" @click="setPeriod(0)">{{ __("Today") }}</button>
 							<button type="button" class="rounded-full border border-gray-300 px-3 py-1" @click="setPeriod(6)">{{ __("7 days") }}</button>
+						</div>
+						<p class="text-xs text-gray-500">{{ __("A week fills From / To - or set any dates (one day, a month ...).") }}</p>
+					</div>
+
+					<div class="flex flex-col gap-1">
+						<label class="text-sm font-medium">{{ __("Instructions") }}</label>
+						<textarea
+							v-model="form.description"
+							rows="3"
+							class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+							:placeholder="__('Optional - for all the tasks')"
+						></textarea>
+					</div>
+
+					<div class="flex flex-col gap-1">
+						<label class="text-sm font-medium">{{ __("Reference Document") }}</label>
+						<div class="flex flex-wrap items-center gap-2">
+							<label class="cursor-pointer rounded-lg border border-gray-300 px-3 py-1.5 text-sm">
+								📎 {{ form.file ? __("Change file") : __("Attach a file") }}
+								<input type="file" class="hidden" @change="pickFile(form, $event)" />
+							</label>
+							<span v-if="form.file" class="flex min-w-0 items-center gap-1 text-sm text-gray-700">
+								<span class="truncate">{{ form.file.name }}</span>
+								<button type="button" class="px-1 text-gray-400" :aria-label="__('Remove file')" @click="form.file = null">×</button>
+							</span>
 						</div>
 					</div>
 
@@ -125,24 +201,25 @@
 								class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
 								:placeholder="__('Details (optional)')"
 							></textarea>
+							<div class="flex flex-wrap items-center gap-2">
+								<label class="cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs">
+									📎 {{ t.file ? __("Change file") : __("Attach a file") }}
+									<input type="file" class="hidden" @change="pickFile(t, $event)" />
+								</label>
+								<span v-if="t.file" class="flex min-w-0 items-center gap-1 text-xs text-gray-700">
+									<span class="truncate">{{ t.file.name }}</span>
+									<button type="button" class="px-1 text-gray-400" :aria-label="__('Remove file')" @click="t.file = null">×</button>
+								</span>
+							</div>
 						</div>
 						<button type="button" class="self-start text-sm font-medium text-blue-600" @click="form.tasks.push(emptyTask())">
 							+ {{ __("Add another task") }}
 						</button>
-					</div>
-
-					<div class="flex flex-col gap-1">
-						<label class="text-sm font-medium">{{ __("Instructions") }}</label>
-						<textarea
-							v-model="form.description"
-							rows="3"
-							class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-							:placeholder="__('Optional - for all the tasks')"
-						></textarea>
+						<p class="text-xs text-gray-500">{{ __("No due date = the To date. They get a notification here and in the Admin Portal.") }}</p>
 					</div>
 
 					<div class="flex gap-2">
-						<button type="button" class="flex-1 rounded-lg border border-gray-300 py-2 text-sm" @click="closeForm">
+						<button type="button" class="flex-1 rounded-lg border border-gray-300 py-2 text-sm" :disabled="saving" @click="closeForm">
 							{{ __("Cancel") }}
 						</button>
 						<button
@@ -235,12 +312,13 @@
 </template>
 
 <script setup>
-import { computed, inject, onMounted, ref } from "vue"
+import { computed, inject, onMounted, ref, watch } from "vue"
 import { useRouter } from "vue-router"
 import { onIonViewWillEnter } from "@ionic/vue"
 
 import BaseLayout from "@/components/BaseLayout.vue"
-import { CATEGORIES, PRIORITIES, STATUS_BORDER, STATUS_CLASS, get, localDate, period, post } from "./api"
+import PersonPicker from "./PersonPicker.vue"
+import { CATEGORIES, PRIORITIES, STATUS_BORDER, STATUS_CLASS, formatDate, get, lms, localDate, period, uploadFile } from "./api"
 
 const __ = inject("$translate")
 const router = useRouter()
@@ -249,7 +327,7 @@ const view = ref("mine")
 const group = ref("open")
 const tasks = ref([])
 const counts = ref({})
-const badges = ref({ mine_open: 0, to_review: 0, is_employee: true })
+const badges = ref({ mine_open: 0, to_review: 0, is_employee: true, can_create: false })
 const loading = ref(true)
 const error = ref("")
 
@@ -287,40 +365,80 @@ function switchView(key) {
 }
 
 // ---------------------------------------------------------------- new task
+// same as the Admin Portal's Give Tasks (6 Dec 2026, user): arown_lms.api.tasks assignees / periods / assign
 const showForm = ref(false)
 const saving = ref(false)
-const employees = ref([])
-const loadingEmployees = ref(false)
-const employeeSearch = ref("")
-const emptyTask = () => ({ task_title: "", due_date: "", priority: "Medium", description: "" })
+const people = ref([])
+const loadingPeople = ref(false)
+const periods = ref({ quarters: [], current: null, categories: [] })
+const emptyTask = () => ({ task_title: "", due_date: "", priority: "Medium", description: "", file: null })
 const emptyForm = () => ({
+	employee: "",
+	also: [],
 	title: "",
 	category: "General",
-	employee: "",
+	quarter: "",
+	week: "",
 	from_date: localDate(),
 	to_date: localDate(6),
 	description: "",
+	file: null,
 	tasks: [emptyTask()],
 })
 const form = ref(emptyForm())
-const filteredEmployees = computed(() => {
-	const q = employeeSearch.value.trim().toLowerCase()
-	return q ? employees.value.filter((e) => `${e.employee_name} ${e.name} ${e.designation || ""}`.toLowerCase().includes(q)) : employees.value
-})
+
+const categoryOptions = computed(() => (periods.value.categories?.length ? periods.value.categories : CATEGORIES))
+const peopleOptions = computed(() =>
+	people.value.map((p) => {
+		const label = p.is_me ? `${p.employee_name} (${__("me")})` : p.employee_name
+		const sub = [p.name, p.designation || p.department, p.sales_course_category].filter(Boolean).join(" · ")
+		return { value: p.name, label, sub, search: `${p.employee_name} ${sub} ${p.department || ""}`.toLowerCase() }
+	})
+)
+// a person can be picked once: "To" and the other rows leave them out
+function alsoOptions(i) {
+	const taken = new Set([form.value.employee, ...form.value.also.filter((_, j) => j !== i)].filter(Boolean))
+	return peopleOptions.value.filter((o) => !taken.has(o.value))
+}
+watch(
+	() => form.value.employee,
+	(e) => {
+		if (e) form.value.also = form.value.also.map((x) => (x === e ? "" : x))
+	}
+)
+
+// Quarter + Week (optional): a week fills From / To (the server sets the same dates)
+const weeks = computed(() => periods.value.quarters.find((q) => q.quarter === form.value.quarter)?.weeks || [])
+watch(
+	() => [form.value.quarter, form.value.week],
+	() => {
+		const f = form.value
+		if (!f.quarter) f.week = ""
+		const w = weeks.value.find((x) => x.week === f.week)
+		if (w) Object.assign(f, { from_date: w.from_date, to_date: w.to_date })
+	}
+)
+// dates set by hand that leave the week = no week
+function datesChanged() {
+	const f = form.value
+	const w = weeks.value.find((x) => x.week === f.week)
+	if (w && (w.from_date !== f.from_date || w.to_date !== f.to_date)) f.week = ""
+}
 
 async function openForm() {
 	form.value = emptyForm()
-	employeeSearch.value = ""
 	error.value = ""
 	showForm.value = true
-	if (employees.value.length) return
-	loadingEmployees.value = true
+	loadingPeople.value = true
 	try {
-		employees.value = await get("search_employees")
+		const [p, q] = await Promise.all([lms("assignees"), lms("periods")])
+		people.value = p
+		periods.value = q
+		if (q.current) form.value.quarter = q.current.quarter
 	} catch (e) {
 		error.value = e.message
 	} finally {
-		loadingEmployees.value = false
+		loadingPeople.value = false
 	}
 }
 function closeForm() {
@@ -330,35 +448,59 @@ function closeForm() {
 function setPeriod(days) {
 	form.value.from_date = localDate()
 	form.value.to_date = localDate(days)
+	datesChanged()
 }
 function onFrom() {
 	const f = form.value
 	if (f.from_date && (!f.to_date || f.to_date < f.from_date)) f.to_date = f.from_date
+	datesChanged()
+}
+function pickFile(target, event) {
+	target.file = event.target.files?.[0] || null
+	event.target.value = ""
 }
 
 async function submit() {
 	const f = form.value
 	const list = f.tasks.filter((t) => t.task_title.trim())
-	if (!f.title.trim()) return (error.value = __("Write a title"))
 	if (!f.employee) return (error.value = __("Choose who does the tasks"))
+	if (!f.title.trim()) return (error.value = __("Write a title"))
 	if (!f.from_date || !f.to_date) return (error.value = __("Set the period"))
+	if (f.to_date < f.from_date) return (error.value = __("To date must be on or after the from date"))
 	if (!list.length) return (error.value = __("Add at least one task"))
 	saving.value = true
 	error.value = ""
 	try {
-		const r = await post("create_task", {
+		const attachment = f.file ? await uploadFile(f.file) : undefined
+		const tasks = []
+		for (const t of list) {
+			tasks.push({
+				task_title: t.task_title.trim(),
+				due_date: t.due_date || undefined,
+				priority: t.priority,
+				description: t.description.trim() || undefined,
+				reference_file: t.file ? await uploadFile(t.file) : undefined,
+			})
+		}
+		const also = [...new Set(f.also.filter(Boolean))]
+		const r = await lms("assign", {
+			employee: f.employee,
+			also: also.length ? JSON.stringify(also) : undefined,
 			title: f.title.trim(),
 			category: f.category,
-			employee: f.employee,
 			from_date: f.from_date,
 			to_date: f.to_date,
-			description: f.description,
-			tasks: JSON.stringify(list),
+			quarter: (f.week && f.quarter) || undefined,
+			week: (f.quarter && f.week) || undefined,
+			description: f.description.trim() || undefined,
+			attachment,
+			tasks: JSON.stringify(tasks),
 		})
 		showForm.value = false
 		open(r.name)
 	} catch (e) {
 		error.value = e.message
+		window.scrollTo({ top: 0, behavior: "smooth" })
 	} finally {
 		saving.value = false
 	}
