@@ -186,10 +186,30 @@ const routes = [
 				props: true,
 			},
 		{
+			// Quick Links > Update Personal Details: the employee's own record, personal fields only (arown_lms.api.my_details)
+			path: "/my-details",
+			name: "MyPersonalDetails",
+			component: () => import("@/views/my_details/MyDetails.vue"),
+		},
+		{
 			path: "/dashboard/stationery-request",
 			name: "StationeryRequestDashboard",
 			component: () =>
 				import("@/views/stationery/StationeryRequest.vue"),
+		},
+		// requests without a screen of their own, opened from a notification (6 Dec 2026): read-only + Approve / Reject
+		// (views/requests/RequestApproval.vue = the Admin Portal's Requests dialog calls)
+		{
+			path: "/purchase-request/:id",
+			name: "MaterialRequestDetailView",
+			component: () => import("@/views/requests/RequestApproval.vue"),
+			props: (route) => ({ doctype: "Material Request", id: route.params.id, title: "Purchase Request" }),
+		},
+		{
+			path: "/asset-request/:id",
+			name: "AssetIssueRequestDetailView",
+			component: () => import("@/views/requests/RequestApproval.vue"),
+			props: (route) => ({ doctype: "Asset Issue Request", id: route.params.id, title: "Asset Request" }),
 		},
 		{
 			// a request opened from a notification (name = <DocType without spaces>DetailView, see Notifications.vue)

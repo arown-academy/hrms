@@ -131,22 +131,24 @@ const markAllAsRead = createResource({
 	},
 })
 
+// own notification read through arown_lms (6 Dec 2026): setValue needs write on PWA Notification, which employees
+// do not have - the tap gave a 403 and the notification stayed unread
+const markOneRead = createResource({
+	url: "arown_lms.api.notifications.mark_app_read",
+	onSuccess() {
+		unreadNotificationsCount.reload()
+		notifications.reload()
+	},
+})
 function markAsRead(name) {
-	notifications.setValue.submit(
-		{ name, read: 1 },
-		{
-			onSuccess: () => {
-				unreadNotificationsCount.reload()
-			},
-		}
-	)
+	markOneRead.submit({ name })
 }
 
 function getItemRoute(item) {
-	return {
-		name: `${item.reference_document_type.replace(/\s+/g, "")}DetailView`,
-		params: { id: item.reference_document_name },
-	}
+	const name = `${(item.reference_document_type || "").replace(/\s+/g, "")}DetailView`
+	// a record type the app has no screen for: stay on this list (it was a broken link before, 6 Dec 2026)
+	if (!item.reference_document_name || !router.hasRoute(name)) return { name: "Notifications" }
+	return { name, params: { id: item.reference_document_name } }
 }
 
 onMounted(() => {

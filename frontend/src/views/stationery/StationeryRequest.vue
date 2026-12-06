@@ -240,7 +240,7 @@
 									loadingEmployee
 										? __('Loading...')
 										: form.stationery
-										? __('Not configured')
+										? __('No approver yet - ask the stock team to set one on this stationery')
 										: __('Select the stationery first')
 								"
 							/>
@@ -771,11 +771,8 @@ const getLoggedInUser = async () => {
  * GET EMPLOYEE DETAILS
  * =========================
  *
- * Employee
- *    ↓
- * custom_stationary_item_approver
- *    ↓
- * Approver
+ * Employee (name). The approvers come from the chosen Stationery only - 6 Dec 2026 the Employee's
+ * Stationery Item Approver fallback was removed (user).
  *
  */
 
@@ -786,7 +783,6 @@ const getEmployeeDetails = async () => {
 		"name",
 		"user_id",
 		"employee_name",
-		"custom_stationary_item_approver",
 	])
 
 	const filters = JSON.stringify([
@@ -855,7 +851,7 @@ const loadEmployeeDetails = async () => {
 			employee.employee_name ||
 			employee.name
 
-		// the approver comes from the chosen stationery (else this employee's Stationery Approver)
+		// the approvers come from the chosen stationery
 		await loadApprover()
 	} catch (error) {
 		console.error(

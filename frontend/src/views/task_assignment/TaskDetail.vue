@@ -22,7 +22,9 @@
 						<div class="flex items-start justify-between gap-3">
 							<div class="min-w-0">
 								<p class="text-base font-semibold">{{ t.title }}</p>
-								<p class="mt-0.5 text-xs text-gray-500">{{ __(t.category) }} · {{ period(t) }}</p>
+								<p class="mt-0.5 text-xs text-gray-500">
+									{{ __(t.category) }} · {{ period(t) }}<template v-if="t.quarter && t.week"> · {{ t.quarter }} {{ t.week }}</template>
+								</p>
 							</div>
 							<span class="shrink-0 rounded-full px-2 py-1 text-xs" :class="STATUS_CLASS[t.status] || 'bg-gray-100'">{{ __(t.status) }}</span>
 						</div>
@@ -66,6 +68,17 @@
 								<span v-if="task.reopen_count" class="text-red-600">{{ __("reopened {0}x", [task.reopen_count]) }}</span>
 								<span v-if="task.completed_on" class="text-green-700">✓ {{ task.completed_on }}</span>
 							</div>
+							<!-- reference file given with the task (desk / portal / app New Task, 6 Dec 2026) -->
+							<a
+								v-if="task.reference_file"
+								:href="task.reference_file"
+								target="_blank"
+								rel="noopener noreferrer"
+								class="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700"
+							>
+								📎 <span class="truncate">{{ __("Reference") }}: {{ fileName(task.reference_file) }}</span>
+								<span class="ml-auto shrink-0 text-xs font-medium">{{ __("Open") }}</span>
+							</a>
 							<a
 								v-if="task.attachment"
 								:href="task.attachment"
@@ -253,7 +266,7 @@
 								v-if="!adding"
 								type="button"
 								class="w-full rounded-lg border border-dashed border-gray-400 py-2 text-sm font-medium text-gray-700"
-								@click="adding = { task_title: '', due_date: t.to_date, priority: 'Medium', description: '' }"
+								@click="adding = { task_title: '', due_date: t.to_date, priority: 'Medium', description: '', file: null }"
 							>
 								+ {{ __("Add task") }}
 							</button>
@@ -270,6 +283,26 @@
 									<select v-model="adding.priority" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
 										<option v-for="p in PRIORITIES" :key="p" :value="p">{{ __(p) }}</option>
 									</select>
+								</div>
+								<textarea
+									v-model="adding.description"
+									rows="2"
+									class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+									:placeholder="__('Details (optional)')"
+								></textarea>
+								<div class="flex flex-wrap items-center gap-2">
+									<label class="cursor-pointer rounded-lg border border-gray-300 px-3 py-1.5 text-xs">
+										📎 {{ adding.file ? __("Change file") : __("Attach a file") }}
+										<input
+											type="file"
+											class="hidden"
+											@change="(e) => ((adding.file = e.target.files?.[0] || null), (e.target.value = ''))"
+										/>
+									</label>
+									<span v-if="adding.file" class="flex min-w-0 items-center gap-1 text-xs text-gray-700">
+										<span class="truncate">{{ adding.file.name }}</span>
+										<button type="button" class="px-1 text-gray-400" :aria-label="__('Remove file')" @click="adding.file = null">×</button>
+									</span>
 								</div>
 								<div class="flex gap-2">
 									<button type="button" class="flex-1 rounded-lg border border-gray-300 py-2 text-sm" @click="adding = null">{{ __("Cancel") }}</button>
@@ -322,7 +355,7 @@ import { computed, inject, onMounted, ref, watch } from "vue"
 import { useRouter } from "vue-router"
 
 import BaseLayout from "@/components/BaseLayout.vue"
-import { PRIORITIES, STATUS_BORDER, STATUS_CLASS, fileName, formatDate, get, localDate, period, post, postForm } from "./api"
+import { PRIORITIES, STATUS_BORDER, STATUS_CLASS, fileName, formatDate, get, localDate, period, post, postForm, uploadFile } from "./api"
 
 const __ = inject("$translate")
 const router = useRouter()
@@ -435,9 +468,18 @@ function runPanel(task) {
 
 async function addTask() {
 	const a = adding.value
-	if (await act("add_task", { task_title: a.task_title.trim(), due_date: a.due_date, priority: a.priority, description: a.description })) {
-		adding.value = null
+	let reference_file
+	if (a.file) {
+		busy.value = true
+		try {
+			reference_file = await uploadFile(a.file)
+		} catch (e) {
+			busy.value = false
+			return (error.value = e.message)
+		}
 	}
+	const args = { task_title: a.task_title.trim(), due_date: a.due_date, priority: a.priority, description: a.description, reference_file }
+	if (await act("add_task", args)) adding.value = null
 }
 
 function toggleChat(row) {
