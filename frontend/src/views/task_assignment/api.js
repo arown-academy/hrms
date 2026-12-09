@@ -102,7 +102,7 @@ export const STATUS_BORDER = {
 	Cancelled: "border-gray-300",
 }
 export const PRIORITIES = ["Low", "Medium", "High", "Urgent"]
-export const CATEGORIES = ["General", "Marketing", "Sales", "Academics", "Placement", "HR", "Other"]
+export const CATEGORIES = ["General", "Marketing", "Sales", "Academics", "Placement", "HR", "IT", "Maintenance Management", "Accounts", "Other"]
 
 export function localDate(offset = 0) {
 	const d = new Date()
