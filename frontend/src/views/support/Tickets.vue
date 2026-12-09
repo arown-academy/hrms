@@ -99,7 +99,7 @@
 						<label class="text-sm font-medium">{{ __("Which asset?") }} *</label>
 						<select v-model="form.asset" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
 							<option value="">{{ __("Select your asset") }}</option>
-							<option v-for="a in options.my_assets" :key="a.unit || a.name" :value="a.name">
+							<option v-for="a in options.my_assets" :key="a.unit || a.name" :value="a.unit || a.name">
 								{{ a.asset_name }}{{ a.serial_number ? " · " + a.serial_number : "" }}{{ a.warranty ? " · " + a.warranty : "" }}
 							</option>
 						</select>
@@ -465,6 +465,8 @@ const form = ref(emptyForm())
 const isAssetCategory = computed(
 	() => !isFeedback.value && !!options.value.categories.find((c) => c.name === form.value.category)?.is_asset_issue
 )
+const pickedAsset = () =>
+	(options.value.my_assets || []).find((a) => (a.unit || a.name) === form.value.asset)
 const categoryHint = computed(() => options.value.categories.find((c) => c.name === form.value.category)?.hint)
 
 async function openForm() {
@@ -512,7 +514,9 @@ async function submit() {
 			report_to: isFeedback.value ? null : JSON.stringify(f.report_to.map((p) => p.user)),
 			feedback_rating: isFeedback.value && f.feedback_rating ? f.feedback_rating : null,
 			is_anonymous: isFeedback.value && f.is_anonymous ? 1 : 0,
-			asset: isAssetCategory.value ? f.asset : null,
+			// f.asset = the unit picked (two units of the same asset are told apart, 8 Dec 2026)
+			asset: isAssetCategory.value ? pickedAsset()?.name || null : null,
+			asset_unit: isAssetCategory.value ? pickedAsset()?.unit || null : null,
 		})
 		if (file.value) {
 			try {
