@@ -103,6 +103,11 @@
 							<template v-if="t.asset.repair.failure_date"> · {{ __("sent {0}", [t.asset.repair.failure_date]) }}</template>
 							<template v-if="t.asset.repair.completion_date"> · {{ __("done {0}", [t.asset.repair.completion_date]) }}</template>
 						</p>
+						<!-- maintenance history of the unit (8 Dec 2026) -->
+						<p v-if="t.asset.maintenance_history && t.asset.maintenance_history.count" class="text-xs text-blue-900">
+							{{ __("Repaired {0} time(s) before", [t.asset.maintenance_history.count]) }}
+							<template v-if="t.asset.maintenance_history.cost"> · {{ __("{0} spent", [t.asset.maintenance_history.cost]) }}</template>
+						</p>
 						<div v-if="t.can_send_for_repair || t.can_finish_repair" class="flex gap-2">
 							<button
 								v-if="t.can_send_for_repair"
@@ -118,7 +123,7 @@
 								type="button"
 								class="flex-1 rounded-lg bg-green-600 py-2 text-sm font-medium text-white disabled:opacity-50"
 								:disabled="busy"
-								@click="ask('finish_repair', 'note', __('What was repaired? The asset goes back to the employee and the complaint is resolved.'))"
+								@click="askRepairDone"
 							>
 								{{ __("Repair Done") }}
 							</button>
@@ -248,6 +253,27 @@
 					<div v-if="prompt" class="flex flex-col gap-2 rounded-lg bg-white p-4 shadow-sm">
 						<p class="text-sm font-medium">{{ prompt.label }}</p>
 						<textarea v-model="prompt.value" rows="3" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></textarea>
+						<template v-if="prompt.extra">
+							<label class="text-xs text-gray-600">{{ __("Done by") }}
+								<select v-model="prompt.extra.done_by" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+									<option value="In-house">{{ __("In-house") }}</option>
+									<option value="Vendor">{{ __("Vendor") }}</option>
+								</select>
+							</label>
+							<label v-if="prompt.extra.done_by === 'Vendor'" class="text-xs text-gray-600">{{ __("Vendor name") }}
+								<input v-model="prompt.extra.vendor" type="text" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+							</label>
+							<label class="text-xs text-gray-600">{{ __("Maintenance charge") }}
+								<input v-model="prompt.extra.repair_cost" type="number" min="0" inputmode="decimal" placeholder="0" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+							</label>
+							<label class="flex items-center gap-2 text-sm">
+								<input v-model="prompt.extra.under_warranty" type="checkbox" />
+								{{ __("Free under warranty / AMC") }}
+							</label>
+							<label class="text-xs text-gray-600">{{ __("Recover from the employee (misuse)") }}
+								<input v-model="prompt.extra.charged_to_employee" type="number" min="0" inputmode="decimal" placeholder="0" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+							</label>
+						</template>
 						<div class="flex gap-2">
 							<button type="button" class="flex-1 rounded-lg border border-gray-300 py-2 text-sm" @click="prompt = null">
 								{{ __("Cancel") }}
@@ -256,7 +282,7 @@
 								type="button"
 								class="flex-1 rounded-lg bg-gray-900 py-2 text-sm font-medium text-white disabled:opacity-50"
 								:disabled="busy || !prompt.value.trim()"
-								@click="act(prompt.method, { [prompt.field]: prompt.value.trim() })"
+								@click="act(prompt.method, { [prompt.field]: prompt.value.trim(), ...(prompt.extra ? { details: { ...prompt.extra, under_warranty: prompt.extra.under_warranty ? 1 : 0 } } : {}) })"
 							>
 								{{ __("Send") }}
 							</button>
@@ -393,9 +419,20 @@ async function load() {
 	}
 }
 
-function ask(method, field, label) {
+function ask(method, field, label, extra = null) {
 	reassign.value = null
-	prompt.value = { method, field, label, value: "" }
+	prompt.value = { method, field, label, value: "", extra }
+}
+
+// Repair Done (8 Dec 2026): the maintenance charge, kept in the asset's maintenance history (arown_lms)
+function askRepairDone() {
+	ask("finish_repair", "note", __("What was repaired? The asset goes back to the employee and the complaint is resolved."), {
+		done_by: "In-house",
+		vendor: "",
+		repair_cost: "",
+		under_warranty: t.value?.asset?.under_warranty === true,
+		charged_to_employee: "",
+	})
 }
 
 async function act(method, params = {}) {
