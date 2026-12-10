@@ -241,8 +241,9 @@ watch(
 watch(
 	() => expenseItem.value.amount,
 	(value) => {
-		if (!isFirstRender.value) {
-			expenseItem.value.sanctioned_amount = parseFloat(value)
+		// a NEW line always follows its amount; opening an existing line fires this once while loading it (skip that)
+		if (editingIdx.value === null || !isFirstRender.value) {
+			expenseItem.value.sanctioned_amount = parseFloat(value) || 0
 		} else {
 			isFirstRender.value = false
 		}

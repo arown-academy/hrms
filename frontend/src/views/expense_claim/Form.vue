@@ -249,11 +249,13 @@ const requestDetails = createResource({
 			"custom_travel_end_date",
 			"custom_mode_of_travel",
 			"remark",
+			"custom_advance_given",
 		]
 		copy.forEach((field) => {
 			if (data?.[field] !== undefined && data?.[field] !== null) expenseClaim.value[field] = data[field]
 		})
 		setFieldVisibility()
+		calculateAdvanceBalance()
 	},
 })
 
@@ -463,13 +465,23 @@ function calculateTotals() {
 	let total_sanctioned_amount = 0
 
 	expenseClaim.value?.expenses?.forEach((item) => {
-		total_claimed_amount += parseFloat(item.amount)
-		total_sanctioned_amount += parseFloat(item.sanctioned_amount)
+		// a line without a sanctioned amount counts what was claimed (never NaN)
+		total_claimed_amount += parseFloat(item.amount) || 0
+		total_sanctioned_amount += parseFloat(item.sanctioned_amount ?? item.amount) || 0
 	})
 
 	expenseClaim.value.total_claimed_amount = total_claimed_amount
 	expenseClaim.value.total_sanctioned_amount = total_sanctioned_amount
+	calculateAdvanceBalance()
 	calculateGrandTotal()
+}
+
+// the advance Accounts gave on the Expense Request and what is left of it (the server sets the same on save)
+function calculateAdvanceBalance() {
+	const given = parseFloat(expenseClaim.value.custom_advance_given) || 0
+	expenseClaim.value.custom_advance_balance = given
+		? given - (parseFloat(expenseClaim.value.total_claimed_amount) || 0)
+		: 0
 }
 
 function calculateTaxes() {

@@ -82,7 +82,11 @@ const TRAVEL_FIELDS = [
 ]
 const BOOKING_FIELDS = ["booking_details", "booking_remarks"]
 // set by the server / approvers: not shown on a new request
-const SERVER_FIELDS = ["status", "remarks", "expense_claim", "workflow_state"]
+const SERVER_FIELDS = [
+	"status", "remarks", "expense_claim", "workflow_state",
+	// HR / Accounts decide these while approving (10 Dec 2026)
+	"pay_advance", "advance_paid", "advance_paid_on", "advance_reference",
+]
 // user ids for the workflow; the form shows the approvers' names (*_name)
 const APPROVER_IDS = ["expense_approver", "hr_approver", "accounts_approver"]
 const APPROVER_NAMES = ["expense_approver_name", "hr_approver_name", "accounts_approver_name"]
