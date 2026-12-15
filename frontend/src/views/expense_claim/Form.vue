@@ -104,6 +104,7 @@ const travelFields = [
 	"custom_travel_start_date",
 	"custom_travel_end_date",
 	"custom_mode_of_travel",
+	"custom_distance_km",
 ]
 
 // get form fields
@@ -248,6 +249,7 @@ const requestDetails = createResource({
 			"custom_travel_start_date",
 			"custom_travel_end_date",
 			"custom_mode_of_travel",
+			"custom_distance_km",
 			"remark",
 			"custom_advance_given",
 		]

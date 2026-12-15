@@ -77,6 +77,7 @@ const TRAVEL_FIELDS = [
 	"from_place",
 	"to_place",
 	"mode_of_travel",
+	"distance_km",
 	"travel_start_date",
 	"travel_end_date",
 ]
