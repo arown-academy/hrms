@@ -179,7 +179,7 @@
 					<p v-else-if="t.rating" class="text-sm text-gray-500">{{ __("Your rating") }}: {{ "★".repeat(t.rating) }}</p>
 
 					<!-- handler actions -->
-					<div v-if="t.can_start || t.can_resolve || canReassign || (t.can_reject && !['Rejected', 'Closed'].includes(t.status))" class="flex flex-wrap gap-2">
+					<div v-if="t.can_start || t.can_resolve || canReassign || t.can_share || (t.can_reject && !['Rejected', 'Closed'].includes(t.status))" class="flex flex-wrap gap-2">
 						<button
 							v-if="t.can_start"
 							type="button"
@@ -216,6 +216,36 @@
 						>
 							⇄ {{ __("Reassign") }}
 						</button>
+						<button
+							v-if="t.can_share && OPEN_STATUSES.includes(t.status)"
+							type="button"
+							class="w-full rounded-lg border border-blue-600 py-2 text-sm font-medium text-blue-700 disabled:opacity-50"
+							:disabled="busy"
+							@click="openShare"
+						>
+							👥 {{ __("Share with support team") }}
+						</button>
+					</div>
+
+					<!-- share: add several support people (14 Dec 2026) -->
+					<div v-if="share" class="flex flex-col gap-2 rounded-lg bg-white p-4 shadow-sm">
+						<p class="text-sm font-medium">{{ __("Share with support team") }}</p>
+						<p class="text-xs text-gray-500">{{ __("Pick one or more people. They can work on this ticket like the assignee.") }}</p>
+						<input v-model="share.q" type="text" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="__('Search name or email')" />
+						<div class="max-h-56 overflow-y-auto rounded-lg border border-gray-200 p-2">
+							<label v-for="u in shareList" :key="u.user" class="flex items-center gap-2 py-1.5 text-sm">
+								<input v-model="share.picked" type="checkbox" :value="u.user" />{{ u.name }} <span v-if="u.team" class="text-xs text-gray-400">({{ __('Support team') }})</span>
+							</label>
+							<p v-if="share.loading" class="text-xs text-gray-500">{{ __("Loading...") }}</p>
+							<p v-else-if="!share.users.length" class="text-xs text-red-600">{{ __("No one left to share with.") }}</p>
+						</div>
+						<textarea v-model="share.note" rows="2" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="__('Note (optional)')"></textarea>
+						<div class="flex gap-2">
+							<button type="button" class="flex-1 rounded-lg border border-gray-300 py-2 text-sm" @click="share = null">{{ __("Cancel") }}</button>
+							<button type="button" class="flex-1 rounded-lg bg-gray-900 py-2 text-sm font-medium text-white disabled:opacity-50" :disabled="busy || !share.picked.length" @click="saveShare">
+								{{ __("Share") }}
+							</button>
+						</div>
 					</div>
 
 					<!-- reassign: hand the ticket to someone else of the team -->
@@ -375,9 +405,46 @@ const canReply = computed(() => t.value && (t.value.can_reply || t.value.can_sta
 const OPEN_STATUSES = ["Open", "Assigned", "In Progress", "Waiting on Requester"]
 const canReassign = computed(() => t.value?.can_reassign && OPEN_STATUSES.includes(t.value.status))
 
+const share = ref(null)
+const shareList = computed(() => {
+	const q = (share.value?.q || "").trim().toLowerCase()
+	return (share.value?.users || []).filter((u) => !q || `${u.name} ${u.user}`.toLowerCase().includes(q))
+})
+async function openShare() {
+	prompt.value = null
+	reassign.value = null
+	share.value = { users: [], q: "", picked: [], note: "", loading: true }
+	try {
+		share.value.users = await get("get_share_users", { ticket: props.id })
+	} catch (e) {
+		error.value = e.message
+		share.value = null
+	} finally {
+		if (share.value) share.value.loading = false
+	}
+}
+async function saveShare() {
+	busy.value = true
+	error.value = ""
+	try {
+		const result = await post("share_ticket", {
+			ticket: props.id,
+			users: JSON.stringify(share.value.picked),
+			note: share.value.note.trim() || null,
+		})
+		share.value = null
+		if (result) t.value = result
+	} catch (e) {
+		error.value = e.message
+	} finally {
+		busy.value = false
+	}
+}
+
 const reassign = ref(null)
 async function openReassign() {
 	prompt.value = null
+	share.value = null
 	reassign.value = { users: [], user: "", reason: "", loading: true }
 	try {
 		reassign.value.users = await get("get_reassign_users", { ticket: props.id })
@@ -421,6 +488,7 @@ async function load() {
 
 function ask(method, field, label, extra = null) {
 	reassign.value = null
+	share.value = null
 	prompt.value = { method, field, label, value: "", extra }
 }
 
