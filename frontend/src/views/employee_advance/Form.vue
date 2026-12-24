@@ -53,7 +53,7 @@ formFields.reload()
 
 useCurrencyConversion(formFields, employeeAdvance, ["paid_amount"])
 
-// ---- approver / accountant auto-fetch ----
+// ---- approver auto-fetch ----
 async function setEmployeeAdvanceApprovers(employee_id) {
 	if (!employee_id) {
 		return
@@ -65,7 +65,7 @@ async function setEmployeeAdvanceApprovers(employee_id) {
 			params: {
 				doctype: "Employee",
 				filters: { name: employee_id },
-				fieldname: ["custom_advance_approver", "custom_accountant"],
+				fieldname: ["custom_advance_approver"],
 			},
 		})
 
@@ -74,16 +74,14 @@ async function setEmployeeAdvanceApprovers(employee_id) {
 		const response = approverResource.data
 		const values = response?.message || response || {}
 
-		console.log("Employee Advance approver/accountant response:", values)
+		console.log("Employee Advance approver response:", values)
 
 		employeeAdvance.value.custom_advance_approver =
 			values.custom_advance_approver || ""
 
-		employeeAdvance.value.custom_accountant =
-			values.custom_accountant || ""
 	} catch (error) {
 		console.error(
-			"Failed to get Employee Advance approver/accountant:",
+			"Failed to get Employee Advance approver:",
 			error
 		)
 	}
@@ -117,7 +115,7 @@ watch(
 		}
 	}
 )
-// ---- end approver / accountant auto-fetch ----
+// ---- end approver auto-fetch ----
 
 // helper functions
 function getFilteredFields(fields) {
@@ -132,7 +130,8 @@ function getFilteredFields(fields) {
 		"more_info_section",
 		"pending_amount",
 	]
-	if (!props.id) excludeFields.push(...extraFields)
+	// the approver picks the Accountant while approving (22 Dec 2026)
+	if (!props.id) excludeFields.push(...extraFields, "custom_accountant")
 	return fields.filter((field) => !excludeFields.includes(field.fieldname))
 }
 

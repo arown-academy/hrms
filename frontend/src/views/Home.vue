@@ -35,6 +35,13 @@ import ProfileIcon from "@/components/icons/ProfileIcon.vue"
 const __ = inject("$translate")
 
 const quickLinks = [
+	// warnings given to me / to the people who report to me
+	{
+		icon: markRaw(ProfileIcon),
+		title: __("Warnings"),
+		route: "Warnings",
+	},
+
 	// the employee's own contact / address / emergency / personal / document details -> HRMS Employee
 	{
 		icon: markRaw(ProfileIcon),

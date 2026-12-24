@@ -23,7 +23,7 @@ const EXPENSE_REQUEST_FIELDS = [
 	"employee_name",
 	"expense_category",
 	"purpose",
-	"estimated_amount",
+	"advance_amount",
 	"currency",
 	"request_date",
 	"status",
