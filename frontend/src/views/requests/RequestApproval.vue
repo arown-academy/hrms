@@ -71,6 +71,15 @@
 						</div>
 					</div>
 
+					<button
+						v-if="doc.can_edit"
+						type="button"
+						class="rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-900"
+						@click="router.push({ name: 'RequestEditView', params: { doctype: props.doctype, id: props.id } })"
+					>
+						{{ __("Edit details") }}
+					</button>
+
 					<!-- a step that needs input (asset team picking units, HR booking ...) is done in the Admin Portal -->
 					<div v-if="needsPortal" class="rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-sm text-gray-800">
 						{{ __("This step needs details only the Admin Portal has. Open it there: My Workspace > Requests.") }}

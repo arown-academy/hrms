@@ -119,7 +119,7 @@ export const EXPENSE_REQUEST_FIELDS = [
 	{ fieldname: "employee_name", label: "Employee", fieldtype: "Data" },
 	{ fieldname: "request_date", label: "Request Date", fieldtype: "Date" },
 	{ fieldname: "expense_category", label: "Expense Category", fieldtype: "Data" },
-	{ fieldname: "estimated_amount", label: "Estimated Amount", fieldtype: "Currency" },
+	{ fieldname: "advance_amount", label: "Advance Amount", fieldtype: "Currency" },
 	{ fieldname: "expected_expense_date", label: "Expected Expense Approval Date", fieldtype: "Date" },
 	{ fieldname: "purpose", label: "Purpose", fieldtype: "Small Text" },
 	{ fieldname: "description", label: "More Details", fieldtype: "Small Text" },

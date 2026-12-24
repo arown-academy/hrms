@@ -87,6 +87,8 @@ const SERVER_FIELDS = [
 	"status", "remarks", "expense_claim", "workflow_state",
 	// HR / Accounts decide these while approving (10 Dec 2026)
 	"pay_advance", "advance_paid", "advance_paid_on", "advance_reference",
+	// HR picks the Accounts approver while approving (22 Dec 2026)
+	"accounts_approver_name",
 ]
 // user ids for the workflow; the form shows the approvers' names (*_name)
 const APPROVER_IDS = ["expense_approver", "hr_approver", "accounts_approver"]

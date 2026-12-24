@@ -35,6 +35,14 @@
 		</template>
 	</div>
 
+	<!-- the approver whose turn it is may correct the fields first (views/requests/RequestEdit.vue) -->
+	<div v-if="canEdit && doc.name" class="w-full px-4 py-3 bg-white">
+		<Button class="w-full py-5" variant="subtle" @click="editDetails">
+			<template #prefix><FeatherIcon name="edit-2" class="w-4" /></template>
+			{{ __("Edit details") }}
+		</Button>
+	</div>
+
 	<ion-action-sheet
 		:buttons="actions"
 		:is-open="showActionSheet"
@@ -46,7 +54,8 @@
 <script setup>
 import { IonActionSheet, modalController } from "@ionic/vue"
 import { computed, ref, onMounted, inject } from "vue"
-import { FeatherIcon } from "frappe-ui"
+import { createResource, FeatherIcon } from "frappe-ui"
+import { useRouter } from "vue-router"
 
 const props = defineProps({
 	doc: {
@@ -127,7 +136,21 @@ const applyWorkflow = async ({ event = "", workflowAction = "" }) => {
 	showActionSheet.value = false
 }
 
-onMounted(() => getTransitions())
+const router = useRouter()
+const canEdit = ref(false)
+const checkEdit = createResource({
+	url: "arown_lms.api.requests.can_edit",
+	onSuccess: (data) => (canEdit.value = Boolean(data)),
+})
+function editDetails() {
+	modalController.dismiss().catch(() => {})
+	router.push({ name: "RequestEditView", params: { doctype: props.doc.doctype, id: props.doc.name } })
+}
+
+onMounted(() => {
+	getTransitions()
+	if (props.doc?.doctype && props.doc?.name) checkEdit.fetch({ doctype: props.doc.doctype, name: props.doc.name })
+})
 </script>
 
 <style scoped>

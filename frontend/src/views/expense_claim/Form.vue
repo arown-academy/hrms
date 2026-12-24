@@ -203,7 +203,6 @@ const expenseApprovers = createResource({
 			fieldname: [
 				"custom_expense_dept_head_approver",
 				"custom_expense_hr_approver",
-				"custom_expense_accounts_approver",
 			],
 			filters: { name: currEmployee.value },
 		}
@@ -211,8 +210,6 @@ const expenseApprovers = createResource({
 	onSuccess(data) {
 		expenseClaim.value.expense_approver = data?.custom_expense_dept_head_approver || ""
 		expenseClaim.value.custom_expense_hr_approver = data?.custom_expense_hr_approver || ""
-		expenseClaim.value.custom_expense_accounts_approver =
-			data?.custom_expense_accounts_approver || ""
 	},
 })
 

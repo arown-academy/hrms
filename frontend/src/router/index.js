@@ -186,6 +186,25 @@ const routes = [
 				props: true,
 			},
 		{
+			path: "/warnings",
+			name: "Warnings",
+			component: () => import("@/views/warnings/Warnings.vue"),
+		},
+		{
+			// name used by the Notifications page: <DocType without spaces>DetailView
+			path: "/warnings/:id",
+			name: "EmployeeWarningDetailView",
+			component: () => import("@/views/warnings/Warnings.vue"),
+			props: true,
+		},
+		{
+			// the approver corrects a request's fields (views/requests/RequestEdit.vue)
+			path: "/request-edit/:doctype/:id",
+			name: "RequestEditView",
+			props: true,
+			component: () => import("@/views/requests/RequestEdit.vue"),
+		},
+		{
 			// Quick Links > Update Personal Details: the employee's own record, personal fields only (arown_lms.api.my_details)
 			path: "/my-details",
 			name: "MyPersonalDetails",

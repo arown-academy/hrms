@@ -12,10 +12,12 @@
 				</div>
 				<div class="text-xs font-normal text-gray-500">
 					<span>{{ requestDate }}</span>
-					<span class="whitespace-pre"> &middot; </span>
-					<span class="whitespace-nowrap">
-						{{ formatCurrency(props.doc.estimated_amount, props.doc.currency) }}
-					</span>
+					<template v-if="props.doc.advance_amount">
+						<span class="whitespace-pre"> &middot; </span>
+						<span class="whitespace-nowrap">
+							{{ __("Advance {0}", [formatCurrency(props.doc.advance_amount, props.doc.currency)]) }}
+						</span>
+					</template>
 				</div>
 			</div>
 		</template>
