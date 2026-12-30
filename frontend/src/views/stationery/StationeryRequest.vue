@@ -160,10 +160,10 @@
 						</div>
 
 						<!-- ========================= -->
-						<!-- STATIONERY -->
+						<!-- ITEMS -->
 						<!-- ========================= -->
 
-						<div class="flex flex-col gap-1">
+						<div class="flex flex-col gap-2">
 							<label class="text-sm font-medium">
 								{{ __("Stationery") }}
 
@@ -172,49 +172,59 @@
 								</span>
 							</label>
 
-							<select
-								v-model="form.stationery"
-								class="w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-sm"
+							<div
+								v-for="(row, index) in form.items"
+								:key="index"
+								class="flex items-center gap-2"
 							>
-								<option value="">
-									{{ __("Select Stationery") }}
-								</option>
-
-								<option
-									v-for="item in stationeryList"
-									:key="item.name"
-									:value="item.name"
+								<select
+									v-model="row.stationery"
+									class="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-3 text-sm"
 								>
-									{{
-										item.stationery_name ||
-										item.name
-									}}
-								</option>
-							</select>
-						</div>
+									<option value="">
+										{{ __("Select Stationery") }}
+									</option>
 
-						<!-- ========================= -->
-						<!-- QUANTITY -->
-						<!-- ========================= -->
+									<option
+										v-for="item in stationeryList"
+										:key="item.name"
+										:value="item.name"
+										:disabled="form.items.some((r, i) => i !== index && r.stationery === item.name)"
+									>
+										{{ item.stationery_name || item.name }}
+									</option>
+								</select>
 
-						<div class="flex flex-col gap-1">
-							<label class="text-sm font-medium">
-								{{ __("Quantity") }}
+								<input
+									v-model.number="row.quantity"
+									type="number"
+									min="1"
+									class="w-20 rounded-lg border border-gray-300 bg-white px-3 py-3 text-sm"
+									:placeholder="__('Qty')"
+								/>
 
-								<span class="text-red-500">
-									*
-								</span>
-							</label>
+								<button
+									v-if="form.items.length > 1"
+									type="button"
+									class="px-1 text-xl text-gray-400"
+									:aria-label="__('Remove item')"
+									@click="form.items.splice(index, 1)"
+								>
+									×
+								</button>
+							</div>
 
-							<input
-								v-model.number="form.quantity"
-								type="number"
-								min="1"
-								class="w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-sm"
-								:placeholder="
-									__('Enter quantity')
-								"
-							/>
+							<button
+								type="button"
+								class="self-start text-sm font-medium text-gray-900 underline"
+								@click="form.items.push({ stationery: '', quantity: '' })"
+							>
+								{{ __("+ Add item") }}
+							</button>
+
+							<p class="text-xs text-gray-500">
+								{{ __("Items with different approvers are sent as separate requests.") }}
+							</p>
 						</div>
 
 						<!-- ========================= -->
@@ -223,7 +233,7 @@
 
 						<div class="flex flex-col gap-1">
 							<label class="text-sm font-medium">
-								{{ __("Approver L1") }}
+								{{ form.items.length > 1 ? __("Approver L1 (first item)") : __("Approver L1") }}
 							</label>
 
 							<input
@@ -239,7 +249,7 @@
 								:placeholder="
 									loadingEmployee
 										? __('Loading...')
-										: form.stationery
+										: form.items[0].stationery
 										? __('No approver yet - ask the stock team to set one on this stationery')
 										: __('Select the stationery first')
 								"
@@ -286,9 +296,7 @@
 								submitting ||
 								loadingEmployee ||
 								!form.employee ||
-								!form.stationery ||
-								!form.quantity ||
-								!form.approver
+								form.items.some((r) => !r.stationery || !r.quantity)
 							"
 							@click="submitRequest"
 						>
@@ -365,7 +373,7 @@
 							>
 								<div>
 									<h3 class="text-base font-semibold">
-										{{ item.stationery }}
+										{{ item.items_summary }}
 									</h3>
 
 									<p
@@ -388,14 +396,6 @@
 										item.status
 									}}
 								</span>
-							</div>
-
-							<!-- Quantity -->
-							<div v-if="item.quantity">
-								<p class="text-sm text-gray-600">
-									{{ __("Quantity") }}:
-									{{ item.quantity }}
-								</p>
 							</div>
 
 							<!-- Employee -->
@@ -468,7 +468,7 @@
 					>
 						<div class="flex items-start justify-between gap-3">
 							<div>
-								<h3 class="text-base font-semibold">{{ item.quantity }} × {{ item.stationery }}</h3>
+								<h3 class="text-base font-semibold">{{ item.items_summary }}</h3>
 								<p class="mt-1 text-sm text-gray-700">
 									{{ item.employee_name }}<span v-if="item.branch"> · {{ item.branch }}</span>
 								</p>
@@ -482,11 +482,12 @@
 						</div>
 						<p v-if="item.reason" class="mt-2 whitespace-pre-line text-sm text-gray-600">{{ item.reason }}</p>
 						<p
-							v-if="item.available_for_branch !== null && item.available_for_branch !== undefined"
+							v-for="line in item.items"
+							:key="line.stationery"
 							class="mt-2 text-xs"
-							:class="item.available_for_branch >= item.quantity ? 'text-green-700' : 'text-red-600'"
+							:class="line.available >= line.quantity ? 'text-green-700' : 'text-red-600'"
 						>
-							{{ __("Available for this branch: {0}", [item.available_for_branch]) }}
+							{{ __("{0}: {1} requested, {2} available for this branch", [line.stationery, line.quantity, line.available]) }}
 						</p>
 						<div class="mt-3 flex gap-2">
 							<button
@@ -578,7 +579,7 @@ const loadApprovals = async () => {
 const act = async (item, action) => {
 	const question =
 		action === "Approve"
-			? __("Approve {0} × {1} for {2}?", [item.quantity, item.stationery, item.employee_name])
+			? __("Approve {0} for {1}?", [item.items_summary, item.employee_name])
 			: __("Reject the request {0} of {1}?", [item.name, item.employee_name])
 	if (!window.confirm(question)) return
 	acting.value = item.name
@@ -698,8 +699,7 @@ const form = ref({
 	employee: "",
 	employee_name: "",
 	request_date: "",
-	stationery: "",
-	quantity: "",
+	items: [{ stationery: "", quantity: "" }],
 	approver: "",
 	approver_name: "",
 	approver_department: "",
@@ -879,7 +879,7 @@ const loadApprover = async () => {
 	if (!form.value.employee) return
 	try {
 		const params = new URLSearchParams({
-			stationery: form.value.stationery || "",
+			stationery: form.value.items[0]?.stationery || "",
 			employee: form.value.employee,
 		})
 		const response = await fetch(
@@ -903,7 +903,7 @@ const loadApprover = async () => {
 }
 
 watch(
-	() => form.value.stationery,
+	() => form.value.items[0]?.stationery,
 	() => {
 		if (showForm.value) loadApprover()
 	}
@@ -982,8 +982,7 @@ const loadRequests = async () => {
 			"employee",
 			"employee_name",
 			"request_date",
-			"stationery",
-			"quantity",
+			"items_summary",
 			"status",
 			"workflow_state",
 			"stock_updated",
@@ -1102,8 +1101,7 @@ const openForm = async () => {
 		employee: "",
 		employee_name: "",
 		request_date: getToday(),
-		stationery: "",
-		quantity: "",
+		items: [{ stationery: "", quantity: "" }],
 		approver: "",
 		approver_name: "",
 		approver_department: "",
@@ -1165,29 +1163,14 @@ const submitRequest = async () => {
 		return
 	}
 
-	if (!form.value.stationery) {
-		errorMessage.value = __(
-			"Please select a stationery item."
-		)
+	if (form.value.items.some((r) => !r.stationery)) {
+		errorMessage.value = __("Please select a stationery item in every row.")
 
 		return
 	}
 
-	if (
-		!form.value.quantity ||
-		Number(form.value.quantity) <= 0
-	) {
-		errorMessage.value = __(
-			"Please enter a valid quantity."
-		)
-
-		return
-	}
-
-	if (!form.value.approver) {
-		errorMessage.value = __(
-			"No approver is set for this stationery. Ask the admin to set it."
-		)
+	if (form.value.items.some((r) => !r.quantity || Number(r.quantity) <= 0)) {
+		errorMessage.value = __("Please enter a valid quantity for every item.")
 
 		return
 	}
@@ -1195,133 +1178,39 @@ const submitRequest = async () => {
 	submitting.value = true
 
 	try {
-		/*
-		 * =========================
-		 * CREATE DOCUMENT
-		 * =========================
-		 *
-		 * VERY IMPORTANT:
-		 *
-		 * workflow_state = Draft
-		 *
-		 * Do NOT send:
-		 *
-		 * status: ""
-		 *
-		 */
-
-		const doc = {
-			doctype: "Stationery Request",
-
-			employee:
-				form.value.employee,
-
-			employee_name:
-				form.value.employee_name,
-
-			request_date:
-				form.value.request_date,
-
-			stationery:
-				form.value.stationery,
-
-			quantity:
-				Number(form.value.quantity),
-
-			approver:
-				form.value.approver,
-
-			reason:
-				form.value.reason
-					? form.value.reason.trim()
-					: "",
-
-			/*
-			 * Start workflow in Draft.
-			 */
-			workflow_state: "Draft",
-		}
-
-		console.log(
-			"Creating Stationery Request:",
-			doc
-		)
-
+		// one call: saves and submits (items with different approvers become separate requests)
 		const response = await fetch(
-			"/api/resource/Stationery Request",
+			"/api/method/arown.arown.doctype.stationery_request.stationery_request.raise_requests",
 			{
 				method: "POST",
-
 				headers: {
-					"Content-Type":
-						"application/json",
-
-					"X-Frappe-CSRF-Token":
-						window.frappe?.csrf_token ||
-						window.csrf_token ||
-						"fetch",
+					"Content-Type": "application/json",
+					"X-Frappe-CSRF-Token": window.frappe?.csrf_token || window.csrf_token || "fetch",
 				},
-
-				body: JSON.stringify(doc),
+				body: JSON.stringify({
+					items: form.value.items.map((r) => ({ stationery: r.stationery, quantity: Number(r.quantity) })),
+					request_date: form.value.request_date,
+					reason: form.value.reason ? form.value.reason.trim() : "",
+				}),
 			}
 		)
 
-		const result =
-			await response.json()
+		const result = await response.json()
 
 		if (!response.ok) {
-			console.error(
-				"Create Stationery Request Error:",
-				result
-			)
-
-			const serverMessage =
-				getServerMessage(result)
-
+			const serverMessage = getServerMessage(result)
 			if (serverMessage) {
 				throw serverMessage
 			}
-
-			throw new Error(
-				result?.exception ||
-					result?.message ||
-					__(
-						"Unable to create stationery request."
-					)
-			)
+			throw new Error(result?.exception || result?.message || __("Unable to create stationery request."))
 		}
 
-		const request =
-			result.data
-
-		if (!request?.name) {
-			throw new Error(
-				__(
-					"Stationery Request was created but no document name was returned."
-				)
+		if ((result.message || []).length > 1) {
+			showNotice(
+				__("The items have different approvers, so they were sent as separate requests: {0}", [result.message.join(", ")]),
+				__("Submitted")
 			)
 		}
-
-		console.log(
-			"Stationery Request created:",
-			request
-		)
-
-		/*
-		 * =========================
-		 * APPLY WORKFLOW
-		 * =========================
-		 *
-		 * Draft
-		 *   ↓
-		 * Submit
-		 *   ↓
-		 * Pending Approval
-		 */
-
-		await submitWorkflow(
-			request.name
-		)
 
 		/*
 		 * =========================
@@ -1362,82 +1251,6 @@ const submitRequest = async () => {
 
 /*
  * =========================
- * WORKFLOW SUBMIT
- * =========================
- */
-
-const submitWorkflow = async (
-	requestName
-) => {
-	console.log(
-		"Applying workflow Submit to:",
-		requestName
-	)
-
-	const response = await fetch(
-		"/api/method/frappe.model.workflow.apply_workflow",
-		{
-			method: "POST",
-
-			headers: {
-				"Content-Type":
-					"application/json",
-
-				"X-Frappe-CSRF-Token":
-					window.frappe?.csrf_token ||
-					window.csrf_token ||
-					"fetch",
-			},
-
-			body: JSON.stringify({
-				doc: {
-					doctype:
-						"Stationery Request",
-
-					name:
-						requestName,
-				},
-
-				action: "Submit",
-			}),
-		}
-	)
-
-	const result =
-		await response.json()
-
-	if (!response.ok) {
-		console.error(
-			"Workflow Submit Error:",
-			result
-		)
-
-		const serverMessage =
-			getServerMessage(result)
-
-		if (serverMessage) {
-			throw serverMessage
-		}
-
-		throw new Error(
-			result?.exception ||
-				result?.message ||
-				__(
-					"Request was created, but could not be submitted for approval."
-				)
-		)
-	}
-
-	console.log(
-		"Stationery Request workflow submitted:",
-		result
-	)
-
-	return result
-}
-
-/*
- * =========================
  * TODAY
  * =========================
  */
@@ -1466,8 +1279,7 @@ const resetForm = () => {
 		employee: "",
 		employee_name: "",
 		request_date: "",
-		stationery: "",
-		quantity: "",
+		items: [{ stationery: "", quantity: "" }],
 		approver: "",
 		approver_name: "",
 		approver_department: "",
